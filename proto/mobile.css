@@ -27,6 +27,7 @@ html.m .feed {
 html.m .feed .spacer { flex: none; width: 1px; }
 html.m .feed .media {
   position: relative; flex: none;
+  content-visibility: auto;          /* les images hors écran ne coûtent rien pendant les transitions */
   transition: opacity 250ms var(--soft);
 }
 html.m body[data-desc="open"] .feed .media { opacity: var(--dim, 0.05); }

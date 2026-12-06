@@ -76,6 +76,7 @@ function tapHaptic() { if (P.haptic <= 0) return; if (navigator.vibrate) tick();
 
 /* ---------- Données ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const ORDER = shuffle(IMAGES.slice());   // tiré une fois par chargement
 let lastSize = null, lastId = null, lastTouchTap = -1e9;
 
 /* ---------- DOM ---------- */
@@ -89,8 +90,8 @@ const scale = () => Math.min(1, (innerWidth - 16) / 386);
 const items = [];
 function appendBatch() {
   // ordre aléatoire à chaque tour (le vrai site randomisera côté code)
-  const batch = shuffle(IMAGES.map(im => ({ ...im })));
-  if (batch[0].id === lastId) batch.push(batch.shift());   // jamais deux fois la même image d'affilée
+  // même ordre à chaque tour : avant de revoir une image, on a vu toutes les autres (seules les tailles changent)
+  const batch = ORDER.map(im => ({ ...im }));
   pickSizes(batch, lastSize, false);                       // orientation fixe, taille ≠ voisine
   lastSize = batch[batch.length - 1].size; lastId = batch[batch.length - 1].id;
   batch.forEach(data => {
