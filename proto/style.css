@@ -1,0 +1,130 @@
+@font-face {
+  font-family: "AvantGarde";
+  src: url("assets/ITC-AvantGarde.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --bg: #f6f6f6;
+  --anthracite: #333;
+  --grey: #999;
+  --light-grey: #c5c5c5;
+  --radius: 16px;
+  --close: cubic-bezier(0.23, 1, 0.32, 1);
+  --soft: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  font-family: "AvantGarde", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10px;
+  line-height: 1.2;
+  font-feature-settings: "case" 1, "ss04" 1;
+  color: var(--anthracite);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+p { text-box: trim-both cap alphabetic; }
+a { color: inherit; text-decoration: none; }
+.t-main { color: var(--anthracite); }
+.t-sub { color: var(--grey); }
+.t-light { color: var(--light-grey); }
+
+@media (hover: hover) and (pointer: fine) {
+  .info a { transition: color 250ms var(--soft); }
+  .info a:hover { color: var(--anthracite); }
+}
+
+/* ---------- Description : volet + lignes en cascade (réf. enzonicolas.eu) ---------- */
+.info {
+  position: fixed; z-index: 10;
+  left: 28px; top: 33px; width: 295px;
+  display: flex; flex-direction: column;
+}
+.more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--desc-dur, 400ms) var(--desc-ease, ease);
+}
+.info[data-open="true"] .more { grid-template-rows: 1fr; }
+.more-inner { overflow: hidden; min-height: 0; }
+.group { display: flex; flex-direction: column; gap: 5px; padding-top: 16px; }
+.group .t-sub:not(.ln) { display: flex; flex-direction: column; }
+.ln { display: block; opacity: 0; transition: opacity var(--ln-dur, 250ms) var(--cubic); }
+.ln.on { opacity: 1; }
+:root { --cubic: cubic-bezier(0.76, 0, 0.24, 1); }
+
+/* images atténuées quand la description est ouverte */
+.stage, .track-wrap { transition: opacity 250ms var(--soft); }
+body[data-desc="open"] .stage, body[data-desc="open"] .track-wrap { opacity: var(--dim, 0.25); }
+
+/* titre du projet : seulement en vue 02 */
+.pname { visibility: hidden; }
+body[data-view="carousel"] .pname { visibility: visible; }
+
+.copied { font-style: italic; }
+/* description ouverte : curseur classique partout derrière */
+body[data-desc="open"] .media { cursor: default; }
+
+.toggle {
+  /* zone de clic confortable, glyphe aligné sur le texte */
+  align-self: flex-start;
+  margin-top: 8px; margin-left: -8px;
+  padding: 8px; background: none; border: 0; cursor: pointer;
+  font: inherit; line-height: 1;
+  transition: transform 150ms var(--close);
+}
+.toggle:active { transform: scale(0.96); }
+.toggle .sym { display: inline-block; width: 8px; text-align: left; }
+
+/* ---------- Médias ---------- */
+.media {
+  position: absolute;
+  border-radius: var(--radius);
+  background: var(--light-grey);
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+.media img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+
+/* Vue 01 */
+.stage { position: fixed; inset: 0; pointer-events: none; }
+.stage .media { left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
+body[data-view="carousel"] .stage,
+body[data-view="to-carousel"] .stage,
+body[data-view="to-flicker"] .stage { visibility: hidden; }
+
+/* Vue 02 */
+.track-wrap { position: fixed; inset: 0; visibility: hidden; }
+body[data-view="carousel"] .track-wrap,
+body[data-view="to-carousel"] .track-wrap,
+body[data-view="to-flicker"] .track-wrap { visibility: visible; }
+.track { position: absolute; left: 0; top: 0; height: 0; }
+.track .media { top: 0; cursor: pointer; }
+.media { will-change: transform; }
+
+/* ---------- Footer ---------- */
+.foot {
+  position: fixed; z-index: 10; left: 50%; bottom: 32px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
+  white-space: nowrap; pointer-events: none;
+}
+
+/* ---------- Panneau de réglages (hors design) ---------- */
+.tune {
+  position: fixed; z-index: 100; right: 16px; bottom: 16px; width: 280px; max-height: calc(100vh - 32px); overflow: auto;
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+  border: 1px solid rgba(0,0,0,0.08); border-radius: 12px;
+  padding: 12px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; color: #333;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
+.tune-head { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 8px; }
+.tune-head button { font: inherit; font-weight: 400; background: none; border: 0; color: #999; cursor: pointer; }
+.tune label { display: grid; grid-template-columns: 1fr 44px; gap: 2px 8px; margin: 6px 0; }
+.tune label input { grid-column: 1 / -1; width: 100%; }
+.tune label output { text-align: right; color: #999; font-variant-numeric: tabular-nums; }
+.tune-group { margin-top: 10px; font-weight: 600; color: #333; }
+.tune-foot { margin-top: 8px; color: #999; line-height: 1.4; }

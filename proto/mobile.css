@@ -1,0 +1,49 @@
+/* ---------- Mobile (html.m) — feed vertical ---------- */
+.feed, .tune-btn { display: none; }
+
+html.m { background: #fff; }
+html.m body {
+  background: #fff; overflow: visible; font-size: var(--fs, 12px);
+  -webkit-tap-highlight-color: transparent;
+}
+html.m body.locked { overflow: hidden; touch-action: none; }
+html.m .stage, html.m .track-wrap { display: none; }
+
+/* description fixe en haut (reste visible pendant le feed) ; toute la zone est tappable */
+html.m .info {
+  position: fixed;
+  left: 20px; right: 20px; width: auto; max-width: 362px; padding: 8px;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  z-index: 20; cursor: pointer;
+}
+html.m .toggle { margin-top: 8px; margin-left: -8px; padding: 8px; }
+html.m .info[data-open="true"] { cursor: default; }
+
+/* feed */
+html.m .feed {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 0 8px calc(env(safe-area-inset-bottom, 0px) + 120px);
+}
+html.m .feed .spacer { flex: none; width: 1px; }
+html.m .feed .media {
+  position: relative; flex: none;
+  transition: opacity 250ms var(--soft);
+}
+html.m body[data-desc="open"] .feed .media { opacity: var(--dim, 0.05); }
+html.m body.isolated .feed .media:not(.focus) { opacity: var(--dim, 0.05); }
+
+/* footer : © seul ; nom du projet seulement quand une image est isolée */
+html.m .foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 20; }
+html.m .pname { visibility: hidden; }
+html.m body.isolated .pname { visibility: visible; }
+
+/* réglages : petit bouton discret (hors design) */
+html.m .tune-btn {
+  display: block; position: fixed; z-index: 90;
+  right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  font: 10px/1 ui-sans-serif, system-ui, sans-serif; color: #999;
+  background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.08); border-radius: 999px;
+  padding: 8px 10px;
+}
+html.m .tune { left: 12px; right: 12px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 52px); max-height: 60vh; }
+html.m .tune label input { height: 28px; }
