@@ -30,7 +30,7 @@ html.m .feed .media {
   content-visibility: auto;          /* les images hors écran ne coûtent rien pendant les transitions */
   transition: opacity 250ms var(--soft);
 }
-html.m body[data-desc="open"] .feed .media { opacity: var(--dim, 0.05); }
+html.m body[data-desc="open"] .feed .media, html.m body[data-desc="closing"] .feed .media { opacity: var(--dim, 0.05); }
 html.m body.isolated .feed .media:not(.focus) { opacity: var(--dim, 0.05); }
 
 /* footer : © seul ; nom du projet seulement quand une image est isolée */

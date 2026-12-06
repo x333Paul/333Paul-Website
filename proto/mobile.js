@@ -220,8 +220,11 @@ function magnet() {
 let descState = false, lnTimers = [];
 const descOpen = () => descState;
 const LINES = [...info.querySelectorAll('.ln')];
+let revealT = 0;
 function setOpen(open) {
-  descState = open; body.dataset.desc = open ? 'open' : 'closed';
+  descState = open; clearTimeout(revealT);
+  // fermeture en 2 temps : la description se replie d'abord, puis les images reviennent à 100 %
+  body.dataset.desc = open ? 'open' : 'closing';
   body.classList.toggle('locked', open);           // pas d'interaction avec l'arrière-plan
   toggleBtn.setAttribute('aria-expanded', open); sym.textContent = open ? '−' : '+';
   lnTimers.forEach(clearTimeout); lnTimers = [];
@@ -232,6 +235,8 @@ function setOpen(open) {
     const n = LINES.length, step = reduce ? 0 : P.lnStep * 0.5;
     LINES.forEach((l, i) => lnTimers.push(setTimeout(() => l.classList.remove('on'), (n - 1 - i) * step)));
     lnTimers.push(setTimeout(() => info.dataset.open = 'false', reduce ? 0 : n * step * 0.6));
+    const shut = parseFloat(document.documentElement.style.getPropertyValue('--desc-dur')) || 500;
+    revealT = setTimeout(() => { body.dataset.desc = 'closed'; }, reduce ? 0 : n * step * 0.6 + shut * 0.7);
   }
 }
 function closeDesc() { clearTimeout(introTimer); setOpen(false); }

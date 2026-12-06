@@ -59,7 +59,8 @@ a { color: inherit; text-decoration: none; }
 
 /* images atténuées quand la description est ouverte */
 .stage, .track-wrap { transition: opacity 250ms var(--soft); }
-body[data-desc="open"] .stage, body[data-desc="open"] .track-wrap { opacity: var(--dim, 0.25); }
+body[data-desc="open"] .stage, body[data-desc="open"] .track-wrap,
+body[data-desc="closing"] .stage, body[data-desc="closing"] .track-wrap { opacity: var(--dim, 0.25); }
 
 /* titre du projet : seulement en vue 02 */
 .pname { visibility: hidden; }
