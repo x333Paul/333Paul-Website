@@ -17,6 +17,11 @@ const GROUPS = [
     magnetZone: ['Aimant : zone de capture (% de l\'image)', 35, 5, 50, 1],
     haptic: ['Retour haptique Android (ms, 0 = off)', 8, 0, 30, 1],
   }],
+  ['Isolation (une image par geste)', {
+    isoK: ['Passage : raideur du ressort', 300, 60, 900, 10],
+    isoC: ['Passage : amorti', 34, 8, 70, 1],
+    isoSwipe: ['Geste minimum (px)', 24, 8, 80, 1],
+  }],
   ['Description', {
     dim: ['Opacité des images derrière (%)', 5, 0, 100, 1],
     descK: ['Volet : raideur', 300, 60, 900, 10],
@@ -28,7 +33,7 @@ const GROUPS = [
 ];
 const DEFAULTS = {};
 GROUPS.forEach(([, g]) => Object.entries(g).forEach(([k, v]) => DEFAULTS[k] = v[1]));
-const STORE = '333proto-m3';
+const STORE = '333proto-m4';
 let P = Object.assign({}, DEFAULTS, (() => { try { const v = JSON.parse(localStorage.getItem(STORE) || '{}'); Object.keys(v).forEach(k => { if (!(k in DEFAULTS)) delete v[k]; }); return v; } catch { return {}; } })());
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(P)); } catch {} };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -118,9 +123,56 @@ function onImageTap(it) {
   if (descOpen()) { closeDesc(); return; }
   tapHaptic();
   if (focus) { setFocus(null); return; }           // nouveau tap sur une image : sortie de l'isolement
-  setFocus(it);
-  it.el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  goTo(items.indexOf(it));
 }
+
+/* En isolation : le scroll natif est bloqué, chaque geste fait passer exactement une image,
+   avec le même ressort que l'aimant du desktop (300/34). */
+let anim = 0, animating = false;
+function centerTarget(it) { const r = it.el.getBoundingClientRect(); return scrollY + r.top + r.height / 2 - innerHeight / 2; }
+function springScroll(to) {
+  cancelAnimationFrame(anim);
+  if (reduce) { scrollTo(0, to); return; }
+  let x = scrollY, v = 0, last = performance.now(); animating = true;
+  const step = now => {
+    let dt = Math.min(0.032, (now - last) / 1000); last = now;
+    while (dt > 0) { const h = Math.min(dt, 1 / 240); v += (-P.isoK * (x - to) - P.isoC * v) * h; x += v * h; dt -= h; }
+    scrollTo(0, x);
+    if (Math.abs(x - to) < 0.5 && Math.abs(v) < 5) { scrollTo(0, to); animating = false; return; }
+    anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+function goTo(i) {
+  const it = items[i]; if (!it) return;
+  if (i > items.length - 6) appendBatch();
+  setFocus(it); centerIdx = i;
+  springScroll(centerTarget(it));
+}
+function stepIso(dir) { if (!focus) return; tick(); goTo(items.indexOf(focus) + dir); }
+
+let isoY = null;
+addEventListener('touchstart', e => { isoY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchmove', e => { if (focus && !descOpen()) e.preventDefault(); }, { passive: false });
+addEventListener('touchend', e => {
+  if (!focus || descOpen() || isoY === null) return;
+  const dy = isoY - e.changedTouches[0].clientY; isoY = null;
+  if (Math.abs(dy) >= P.isoSwipe) stepIso(dy > 0 ? 1 : -1);
+}, { passive: true });
+// molette / pad (aperçu sur ordi) : un cran par geste, la traîne d'inertie est ignorée
+let wheelIdle = 0, wheelArmed = true;
+addEventListener('wheel', e => {
+  if (!focus || descOpen()) return;
+  e.preventDefault();
+  clearTimeout(wheelIdle); wheelIdle = setTimeout(() => { wheelArmed = true; }, 180);
+  if (wheelArmed && Math.abs(e.deltaY) > 4) { wheelArmed = false; stepIso(e.deltaY > 0 ? 1 : -1); }
+}, { passive: false });
+addEventListener('keydown', e => {
+  if (!focus) return;
+  if (e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); stepIso(1); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); stepIso(-1); }
+  if (e.key === 'Escape') setFocus(null);
+});
 
 /* ---------- Scroll : infini + cran (haptique) ---------- */
 let centerIdx = -1, ticking = false;
@@ -142,7 +194,7 @@ addEventListener('scroll', () => {
     if (c !== centerIdx) {
       if (centerIdx !== -1 && scrollY > 10) tick();   // un « tac » à chaque image qui passe le centre
       centerIdx = c;
-      if (focus && c >= 0) setFocus(items[c]);        // l'isolement suit l'image centrée
+      if (focus && c >= 0 && !animating) setFocus(items[c]);
     }
   });
 }, { passive: true });
@@ -155,7 +207,7 @@ addEventListener('touchend', e => { fingers = e.touches.length; armMagnet(); }, 
 addEventListener('scroll', armMagnet, { passive: true });
 function armMagnet() { clearTimeout(idleT); idleT = setTimeout(magnet, 140); }
 function magnet() {
-  if (!P.magnet || fingers || magnetBusy || descOpen() || scrollY < innerHeight * 0.15) return;
+  if (!P.magnet || fingers || magnetBusy || focus || animating || descOpen() || scrollY < innerHeight * 0.15) return;
   const c = centered(); if (c < 0) return;
   const r = items[c].el.getBoundingClientRect(), off = r.top + r.height / 2 - innerHeight / 2;
   if (Math.abs(off) < 2 || Math.abs(off) > r.height * P.magnetZone / 100) return;
@@ -221,7 +273,7 @@ function buildTune() {
 $('tuneBtn').addEventListener('click', e => { e.stopPropagation(); $('tune').hidden = !$('tune').hidden; });
 $('tune').addEventListener('click', e => e.stopPropagation());
 $('tuneReset').addEventListener('click', () => { P = Object.assign({}, DEFAULTS); save(); buildTune(); applyVars(); });
-document.querySelector('.tune-foot').textContent = 'Tap sur une image : isoler + nom · tap à nouveau ou dans le vide : retour · tap sur la description : ouvrir';
+document.querySelector('.tune-foot').textContent = 'Tap sur une image : isoler + nom · en isolation, un geste = une image · tap à nouveau : retour · tap sur la description : ouvrir';
 
 /* ---------- Démarrage ---------- */
 buildTune(); applyVars();

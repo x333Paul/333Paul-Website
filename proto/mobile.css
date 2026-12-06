@@ -47,3 +47,4 @@ html.m .tune-btn {
 }
 html.m .tune { left: 12px; right: 12px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 52px); max-height: 60vh; }
 html.m .tune label input { height: 28px; }
+html.m:has(body.isolated) { overscroll-behavior: none; }
