@@ -23,6 +23,13 @@
   <meta name="twitter:description" content="Paul is a Freelance graphic designer. He develops identities, websites and narrative systems through a minimalist lens and a methodical approach.">
   <meta name="twitter:image" content="https://www.333paul.com/Assets/Preview.jpeg">
 
+  <!-- Moteurs de recherche : qui est derrière le site -->
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"ProfilePage","url":"https://www.333paul.com/","name":"333Paul – Freelance Graphic Designer",
+   "mainEntity":{"@type":"Person","name":"Paul","alternateName":"333Paul","jobTitle":"Freelance Graphic Designer","url":"https://www.333paul.com/",
+   "sameAs":["https://www.instagram.com/x333paul/","https://www.are.na/paul/channels"]}}
+  </script>
+
   <link rel="preload" href="Assets/ITC-AvantGarde.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="content/projects.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="css/site.css">
@@ -33,6 +40,7 @@
   <script src="js/shared.js" defer></script>
 </head>
 <body data-view="flicker">
+  <h1 class="sr-only">333Paul – Freelance Graphic Designer</h1>
 
   <!-- Description : texte de secours ; remplacé au chargement par content/infos.json (Pages CMS) -->
   <aside class="info" id="info" data-open="false">

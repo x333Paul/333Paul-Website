@@ -37,7 +37,9 @@ function springEasing(k, c) {
 }
 (function applyMotionVars() {
   const r = document.documentElement.style, e = springEasing(MOTION.baseK, MOTION.baseC);
-  r.setProperty('--desc-ease', e.easing);
+  // linear() : Safari 17.2+, Firefox 112+, Chrome 113+ ; sinon courbe proche du ressort
+  const ok = window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 1)');
+  r.setProperty('--desc-ease', ok ? e.easing : 'cubic-bezier(0.22, 1, 0.36, 1)');
   r.setProperty('--desc-dur', e.dur + 'ms');
   r.setProperty('--ln-dur', MOTION.fadeMs + 'ms');
   r.setProperty('--dim', MOTION.dim);
@@ -73,6 +75,7 @@ function mediaNode(item, cssW, { lazy = false } = {}) {
     const v = document.createElement('video');
     v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.preload = lazy ? 'metadata' : 'auto';
     v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+    v.poster = `${BASE}web/${stem(item.src)}-poster.webp`;   // si la lecture auto est bloquée (iPhone en économie d'énergie…)
     v.src = `${BASE}web/${stem(item.src)}-1080.mp4`;
     v.addEventListener('error', () => { if (!v.dataset.fb) { v.dataset.fb = 1; v.src = local(item.src); } }, { once: true });
     v.setAttribute('aria-label', item.title);

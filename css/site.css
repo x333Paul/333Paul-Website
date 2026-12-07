@@ -21,6 +21,7 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone à l'horizontale : pas de texte grossi automatiquement */
 body {
   background: var(--bg);
   font-family: "AvantGarde", "Helvetica Neue", Arial, sans-serif;
@@ -32,6 +33,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 p { text-box: trim-both cap alphabetic; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 a { color: inherit; text-decoration: none; }
 .t-main { color: var(--anthracite); }
 .t-sub { color: var(--grey); }
@@ -90,6 +92,7 @@ body[data-desc="open"] .media { cursor: default; }
 .toggle .sym { display: inline-block; width: 8px; text-align: left; }
 
 /* clavier : repère visible seulement à la navigation au clavier (pas au clic) */
+body[data-view="carousel"] { touch-action: none; }
 a:focus-visible, button:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; color: var(--anthracite); }
 .toggle:focus-visible .sym { text-decoration: underline; text-underline-offset: 2px; }
 
@@ -112,7 +115,7 @@ body[data-view="to-carousel"] .stage,
 body[data-view="to-flicker"] .stage { visibility: hidden; }
 
 /* Vue 02 */
-.track-wrap { position: fixed; inset: 0; visibility: hidden; }
+.track-wrap { position: fixed; inset: 0; visibility: hidden; touch-action: none; }   /* le glissé au doigt pilote le carrousel */
 body[data-view="carousel"] .track-wrap,
 body[data-view="to-carousel"] .track-wrap,
 body[data-view="to-flicker"] .track-wrap { visibility: visible; }

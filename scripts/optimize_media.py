@@ -3,6 +3,7 @@
 
 - Images (jpg, jpeg, png, webp) -> web/<nom>-800.webp et web/<nom>-1600.webp
 - Vidéos (mp4, mov, webm)      -> web/<nom>-1080.mp4 (H.264, sans son, lecture immédiate)
+                                 + web/<nom>-poster.webp (1re image, affichée si la lecture auto est bloquée)
 Les originaux ne sont jamais modifiés. web/sources.json garde l'empreinte de chaque original :
 un média n'est recréé que s'il est nouveau ou si son original a changé.
 """
@@ -39,13 +40,16 @@ def do_video(src):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
                     "-vf", "scale='min(1080,iw)':-2", "-c:v", "libx264", "-crf", "28",
                     "-preset", "slow", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", str(dst)], check=True)
-    return 1
+    poster = OUT / f"{src.stem}-poster.webp"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-frames:v", "1",
+                    "-vf", "scale='min(800,iw)':-2", "-q:v", "80", str(poster)], check=True)
+    return 2
 
 def outputs(src):
     ext = src.suffix.lower()
     if ext in IMAGE_EXT:
         return [OUT / f"{src.stem}-{w}.webp" for w in WIDTHS]
-    return [OUT / f"{src.stem}-1080.mp4"]
+    return [OUT / f"{src.stem}-1080.mp4", OUT / f"{src.stem}-poster.webp"]
 
 def main():
     OUT.mkdir(exist_ok=True)

@@ -2,10 +2,15 @@
    Chargé par js/shared.js une fois le contenu lu (IMAGES, MOTION, ressorts, médias). */
 
 /* ---------- Tailles du composant IMG (desktop, Figma) ---------- */
-const SIZES = {
+const BASE_SIZES = {
   S_P: { w: 224, h: 300 }, M_P: { w: 348, h: 348 }, L_P: { w: 348, h: 464 },
   M_L: { w: 580, h: 386 }, L_L: { w: 688, h: 460 },
 };
+// écrans bas (petit portable, téléphone à l'horizontale) : tout réduit d'un même facteur pour laisser
+// la place à la description et au © ; au-delà de ~664 px de haut, tailles Figma exactes
+const fitK = () => Math.max(0.4, Math.min(1, (innerHeight - 200) / 464, (innerWidth - 80) / 688));
+const K = fitK();
+const SIZES = Object.fromEntries(Object.entries(BASE_SIZES).map(([k, s]) => [k, { w: Math.round(s.w * K), h: Math.round(s.h * K) }]));
 const REF_H = SIZES.L_P.h;  // carrousel : tout est ferré en haut sur le L portrait centré
 const GAP = 2;
 
@@ -251,6 +256,7 @@ async function toFlicker() {
 
 /* ---------- Entrées ---------- */
 document.addEventListener('click', e => {
+  if (swallowClick) { swallowClick = false; return; }
   if (e.target.closest('.info')) return;
   if (descOpen()) { clearTimeout(introTimer); setOpen(false); return; }   // clic dans le vide : referme (sans signifiant)
   const v = view();
@@ -261,6 +267,7 @@ addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input')) return;
   const v = view();
   if (descOpen() && e.key !== 'Escape') return;
+  if (e.code === 'Space' && e.target.closest && e.target.closest('a, button')) return;   // Espace sur un lien/bouton : son action à lui
   if (e.code === 'Space') { e.preventDefault(); v === 'flicker' ? toCarousel() : v === 'carousel' && toFlicker(); }
   if (e.key === 'Escape') { if (descOpen()) setOpen(false); else if (v === 'carousel') toFlicker(); }
   if (v === 'carousel' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -268,7 +275,37 @@ addEventListener('keydown', e => {
   }
   if (v === 'flicker' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) toCarousel();
 });
-addEventListener('resize', () => { if (view() === 'carousel') { pos = posFor(gi); render(); } });
+let resizeT = 0;
+addEventListener('resize', () => {
+  if (view() === 'carousel') { pos = posFor(gi); render(); }
+  // la hauteur de fenêtre change franchement le facteur de taille : on recharge une fois le redimensionnement fini
+  clearTimeout(resizeT); resizeT = setTimeout(() => { if (Math.abs(fitK() - K) > 0.05) location.reload(); }, 400);
+});
+
+/* ---------- Tactile et souris : glisser le carrousel (iPad, téléphone à l'horizontale, écran tactile) ---------- */
+const drag = { id: null, x0: 0, x: 0, t: 0, v: 0, moved: false };
+let swallowClick = false;
+addEventListener('pointerdown', e => {
+  if (view() !== 'carousel' || descOpen() || busy || e.button > 0 || e.target.closest('.info')) return;
+  drag.id = e.pointerId; drag.x0 = drag.x = e.clientX; drag.t = performance.now(); drag.v = 0; drag.moved = false;
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId !== drag.id) return;
+  const now = performance.now(), dx = e.clientX - drag.x, dt = Math.max(1, now - drag.t);
+  if (!drag.moved && Math.abs(e.clientX - drag.x0) < 6) return;
+  if (!drag.moved) { drag.moved = true; stopSnap(); clearTimeout(wheelTimer); }
+  drag.v = 0.7 * (dx / dt * 1000) + 0.3 * drag.v; drag.x = e.clientX; drag.t = now;
+  pos += dx; render();
+});
+const endDrag = e => {
+  if (e.pointerId !== drag.id) return; drag.id = null;
+  if (!drag.moved) return;
+  swallowClick = true; setTimeout(() => { swallowClick = false; }, 0);   // un glissé n'est pas un clic
+  const v = performance.now() - drag.t > 80 ? 0 : drag.v;              // doigt arrêté avant de lâcher : pas d'élan
+  snapTo(nearestAhead(v * 1.5), v);
+};
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', endDrag);
 
 /* ---------- Intro ---------- */
 let introTimer = setTimeout(() => setOpen(false), MOTION.introMs);
