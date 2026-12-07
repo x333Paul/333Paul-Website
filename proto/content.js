@@ -20,7 +20,7 @@
     const list = [];
     projects.projects.filter(pr => pr.visible !== false).forEach(pr => (pr.images || []).forEach((im, k) => {
       if (!im || !im.image) return;
-      list.push({ id: (pr.title + '-' + k), title: pr.title, src: resolve(im.image), ratio: im.orientation === 'paysage' ? 1.5 : 0.75 });
+      list.push({ id: (pr.title + '-' + k), title: (im.title && im.title.trim()) || pr.title, src: resolve(im.image), ratio: im.orientation === 'paysage' ? 1.5 : 0.75 });
     }));
     if (list.length) IMAGES = list;
   }

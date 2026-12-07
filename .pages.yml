@@ -18,11 +18,11 @@ content:
         list:
           collapsible:
             collapsed: true
-            summary: "Projet {index} · {title}"
+            summary: "#{index} {title}"
         fields:
           - name: title
             label: Titre du projet
-            description: Affiché sous l'image quand elle est sélectionnée.
+            description: Sert à regrouper les images. Le site affiche le nom de chaque image, ou celui du projet si l'image n'a pas de nom.
             type: string
             required: true
           - name: visible
@@ -35,9 +35,13 @@ content:
             type: object
             list:
               collapsible:
-                collapsed: true
-                summary: "Image {index} · {orientation} · {image}"
+                collapsed: false
+                summary: "{index}. {title} · {orientation}"
             fields:
+              - name: title
+                label: Nom de l'image affiché sur le site
+                description: Laisser vide pour afficher le nom du projet.
+                type: string
               - name: image
                 label: Image
                 type: image
