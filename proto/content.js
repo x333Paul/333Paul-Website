@@ -6,9 +6,15 @@
     return null;
   }
   // dans le dépôt, le proto est dans /proto et le contenu à la racine ; dans l'artifact, tout est au même niveau
-  let base = '../', projects = get('../content/projects.json'), infos;
+  // prévisualisation (raw.githack) : le service garde longtemps les fichiers en cache, donc le contenu
+  // est relu directement sur GitHub à chaque chargement, pour voir tout de suite ce qui est enregistré dans Pages CMS
+  const RAW = 'https://raw.githubusercontent.com/x333Paul/333Paul-Website/claude/project-thread-te81xy/';
+  const bust = '?t=' + Date.now();
+  let base, projects = null, infos;
+  if (/githack\.com$/.test(location.hostname)) { base = RAW; projects = get(RAW + 'content/projects.json' + bust); }
+  if (!projects) { base = '../'; projects = get('../content/projects.json'); }
   if (!projects) { base = ''; projects = get('content/projects.json'); }
-  infos = get(base + 'content/infos.json');
+  infos = get(base + 'content/infos.json' + (base === RAW ? bust : ''));
   const resolve = p => {
     if (!p || /^https?:/.test(p)) return p;
     p = p.replace(/^\//, '');
