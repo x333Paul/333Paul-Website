@@ -43,7 +43,7 @@
       infos.previously.map(p => link(p.url, `· ${esc(p.name)}${p.role ? ` (${esc(p.role)})` : ''}`, 'ln')).join('')}</p></div>`);
     const c = infos.contact || {};
     const contact = (c.links || []).map(l => link(l.url, esc(l.label)));
-    if (c.email) contact.push(`<a href="#" id="email" data-email="${esc(c.email)}">Email</a>`);
+    if (c.email) contact.push(`<a href="#" id="email" role="button" data-email="${esc(c.email)}">Email</a>`);
     if (contact.length) groups.push(`<div class="group"><p class="t-main ln">Contact</p><p class="t-sub ln">${contact.join(', ')}</p></div>`);
     if ((infos.clients || []).length) groups.push(`<div class="group"><p class="t-main ln">Clients &amp; Collaborations</p><p class="t-sub">${
       infos.clients.map(cl => link(cl.url, `· ${esc(cl.name)}`, 'ln')).join('')}</p></div>`);

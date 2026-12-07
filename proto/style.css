@@ -66,7 +66,9 @@ body[data-desc="closing"] .stage, body[data-desc="closing"] .track-wrap { opacit
 .pname { visibility: hidden; }
 body[data-view="carousel"] .pname { visibility: visible; }
 
-.copied { font-style: italic; }
+#email { display: inline-block; transition: opacity var(--ln-dur, 250ms) var(--cubic), color 250ms var(--soft); }
+#email.out { opacity: 0; }
+#email.copied { pointer-events: none; cursor: default; }
 /* description ouverte : curseur classique partout derrière */
 body[data-desc="open"] .media { cursor: default; }
 
@@ -80,6 +82,10 @@ body[data-desc="open"] .media { cursor: default; }
 }
 .toggle:active { transform: scale(0.96); }
 .toggle .sym { display: inline-block; width: 8px; text-align: left; }
+
+/* clavier : repère visible seulement à la navigation au clavier (pas au clic) */
+a:focus-visible, button:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; color: var(--anthracite); }
+.toggle:focus-visible .sym { text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- Médias ---------- */
 .media {

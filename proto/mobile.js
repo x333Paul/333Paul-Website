@@ -225,6 +225,7 @@ function setOpen(open) {
   descState = open; clearTimeout(revealT);
   // fermeture en 2 temps : la description se replie d'abord, puis les images reviennent à 100 %
   body.dataset.desc = open ? 'open' : 'closing';
+  document.getElementById('more').inert = !open;   // fermée : ses liens invisibles ne prennent plus le focus clavier
   body.classList.toggle('locked', open);           // pas d'interaction avec l'arrière-plan
   toggleBtn.setAttribute('aria-expanded', open); sym.textContent = open ? '−' : '+';
   lnTimers.forEach(clearTimeout); lnTimers = [];
@@ -254,9 +255,14 @@ document.addEventListener('click', e => {
 $('email').addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   const a = e.currentTarget;
+  if (a.classList.contains('copied')) return;          // pas de nouveau clic ni de survol pendant le message
   try { navigator.clipboard.writeText(a.dataset.email || 'bonjour@333paul.com').catch(() => {}); } catch {}
-  a.textContent = 'copied to clipboard'; a.classList.add('copied');
-  clearTimeout(a._t); a._t = setTimeout(() => { a.textContent = 'Email'; a.classList.remove('copied'); }, 1600);
+  // même vocabulaire que la description : le mot part en fondu, le nouveau arrive (courbe --cubic, durée d'une ligne)
+  const D = reduce ? 0 : P.lnDur;
+  const swap = (text, done) => { a.classList.add('out'); setTimeout(() => { a.textContent = text; a.classList.remove('out'); if (done) done(); }, D); };
+  a.setAttribute('aria-live', 'polite');   // lu par les lecteurs d'écran
+  a.classList.add('copied'); swap('copied to clipboard');
+  clearTimeout(a._t); a._t = setTimeout(() => swap('Email', () => a.classList.remove('copied')), D + 1600);
 });
 let introTimer = 0;
 
