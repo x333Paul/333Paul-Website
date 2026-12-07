@@ -61,7 +61,10 @@ function pickSizes(list, prevSize, wrap) {
 
 /* ---------- Médias ---------- */
 const isVideo = p => /\.(mp4|mov|webm)$/i.test(p);
-const local = p => String(p || '').replace(/^\//, '');              // marche aussi bien sur 333paul.com qu'en prévisualisation
+// prévisualisation (raw.githack.com) : contenu et médias relus en direct sur la branche GitHub, sans cache
+const BASE = /githack\.com$/.test(location.hostname)
+  ? 'https://raw.githubusercontent.com/x333Paul/333Paul-Website/claude/project-thread-te81xy/' : '';
+const local = p => BASE + String(p || '').replace(/^\//, '');      // chemins relatifs : marche sur 333paul.com comme en prévisualisation
 const stem = p => local(p).split('/').pop().replace(/\.[^.]+$/, '');
 // version web générée par scripts/optimize_media.py ; si elle n'existe pas encore, on retombe sur l'original
 function mediaNode(item, cssW, { lazy = false } = {}) {
@@ -69,7 +72,7 @@ function mediaNode(item, cssW, { lazy = false } = {}) {
     const v = document.createElement('video');
     v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.preload = lazy ? 'metadata' : 'auto';
     v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-    v.src = `web/${stem(item.src)}-1080.mp4`;
+    v.src = `${BASE}web/${stem(item.src)}-1080.mp4`;
     v.addEventListener('error', () => { if (!v.dataset.fb) { v.dataset.fb = 1; v.src = local(item.src); } }, { once: true });
     v.setAttribute('aria-label', item.title);
     return v;
@@ -80,8 +83,8 @@ function mediaNode(item, cssW, { lazy = false } = {}) {
   if (/\.gif$/i.test(item.src)) { img.src = local(item.src); return img; }
   const s = stem(item.src);
   img.sizes = Math.round(cssW) + 'px';
-  img.srcset = `web/${s}-800.webp 800w, web/${s}-1600.webp 1600w`;
-  img.src = `web/${s}-1600.webp`;
+  img.srcset = `${BASE}web/${s}-800.webp 800w, ${BASE}web/${s}-1600.webp 1600w`;
+  img.src = `${BASE}web/${s}-1600.webp`;
   img.addEventListener('error', () => { if (!img.dataset.fb) { img.dataset.fb = 1; img.removeAttribute('srcset'); img.src = local(item.src); } });
   return img;
 }
@@ -91,7 +94,7 @@ const mediaReady = n => n.tagName === 'VIDEO' ? n.readyState >= 2 : (n.complete 
 let IMAGES = [];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function getJSON(url) {
-  const r = await fetch(url, { cache: 'no-cache' });
+  const r = await fetch(BASE ? `${BASE}${url}?t=${Date.now()}` : url, { cache: 'no-cache' });
   if (!r.ok) throw new Error(url + ' ' + r.status);
   return r.json();
 }
