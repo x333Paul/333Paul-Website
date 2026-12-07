@@ -1,0 +1,177 @@
+/* 333paul.com — styles (desktop, puis mobile sous html.m) */
+
+@font-face {
+  font-family: "AvantGarde";
+  src: url("../Assets/ITC-AvantGarde.woff2") format("woff2"), url("../Assets/ITC-AvantGarde.woff") format("woff");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  /* mouvement : ressort de base 300/34 (volet, aimants, isolation), ressort signature 445/40 (vue 01 → 02),
+     fondus 250 ms en --cubic, survols 250 ms en --soft, pression 150 ms en --close */
+  --bg: #f6f6f6;
+  --anthracite: #333;
+  --grey: #999;
+  --placeholder: #c5c5c5;   /* fond d'une image pendant son chargement (pas une couleur de texte) */
+  --radius: 16px;
+  --close: cubic-bezier(0.23, 1, 0.32, 1);
+  --soft: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone à l'horizontale : pas de texte grossi automatiquement */
+body {
+  background: var(--bg);
+  font-family: "AvantGarde", "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;   /* desktop : un cran au-dessus des 10 px de Figma (lisible sur grand écran) */
+  line-height: 1.2;
+  font-feature-settings: "case" 1, "ss04" 1;
+  color: var(--anthracite);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+p { text-box: trim-both cap alphabetic; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+a { color: inherit; text-decoration: none; }
+.t-main { color: var(--anthracite); }
+.t-sub { color: var(--grey); }
+.t-light { color: var(--grey); }   /* deux teintes de texte seulement : #333 et #999 */
+
+@media (hover: hover) and (pointer: fine) {
+  .info a { transition: color 250ms var(--soft); }
+  .info a:hover { color: var(--anthracite); }
+}
+
+/* ---------- Description : volet + lignes en cascade (réf. enzonicolas.eu) ---------- */
+.info {
+  position: fixed; z-index: 10;
+  left: 28px; top: 33px; width: 325px;   /* largeur suivant la typo : mêmes retours à la ligne qu'en 10 px */
+  display: flex; flex-direction: column;
+}
+.more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--desc-dur, 400ms) var(--desc-ease, ease);
+}
+.info[data-open="true"] .more { grid-template-rows: 1fr; }
+.more-inner { overflow: hidden; min-height: 0; }
+.group { display: flex; flex-direction: column; gap: 5px; padding-top: 16px; }
+.group .t-sub:not(.ln) { display: flex; flex-direction: column; }
+.ln { display: block; opacity: 0; transition: opacity var(--ln-dur, 250ms) var(--cubic); }
+.ln.on { opacity: 1; }
+:root { --cubic: cubic-bezier(0.76, 0, 0.24, 1); }
+
+/* images atténuées quand la description est ouverte */
+.stage, .track-wrap { transition: opacity 250ms var(--cubic); }   /* fondu unique : 250 ms, courbe de la description */
+body[data-desc="open"] .stage, body[data-desc="open"] .track-wrap,
+body[data-desc="closing"] .stage, body[data-desc="closing"] .track-wrap { opacity: var(--dim, 0.25); }
+
+/* titre du projet : seulement en vue 02 */
+.pname { visibility: hidden; }
+body[data-view="carousel"] .pname { visibility: visible; }
+
+#email { display: inline-block; transition: opacity var(--ln-dur, 250ms) var(--cubic), color 250ms var(--soft); }
+#email.out { opacity: 0; }
+#email.copied { pointer-events: none; cursor: default; }
+/* description ouverte : curseur classique partout derrière */
+body[data-desc="open"] .media { cursor: default; }
+
+.toggle {
+  /* zone de clic confortable, glyphe aligné sur le texte */
+  align-self: flex-start;
+  margin-top: 8px; margin-left: -8px;
+  padding: 8px; background: none; border: 0; cursor: pointer;
+  font: inherit; line-height: 1;
+  transition: transform 150ms var(--close);
+}
+.toggle:active { transform: scale(0.96); }
+/* arrivée : état ouvert posé d'un coup, sans transition */
+.instant .more, .instant .ln, .instant .stage, .instant .track-wrap, .instant .media { transition: none !important; }
+.toggle .sym { display: inline-block; width: 8px; text-align: left; }
+
+/* clavier : repère visible seulement à la navigation au clavier (pas au clic) */
+body[data-view="carousel"] { touch-action: none; }
+a:focus-visible, button:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; color: var(--anthracite); }
+.toggle:focus-visible .sym { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Médias ---------- */
+.media {
+  position: absolute;
+  border-radius: var(--radius);
+  background: var(--placeholder);
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+.media img, .media video { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+
+/* Vue 01 */
+.stage { position: fixed; inset: 0; pointer-events: none; }
+.stage .media { left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
+.stage .media > * { pointer-events: none; }   /* le clic vise toujours le cadre, même si l'image change pendant la pression */
+body[data-view="carousel"] .stage,
+body[data-view="to-carousel"] .stage,
+body[data-view="to-flicker"] .stage { visibility: hidden; }
+
+/* Vue 02 */
+.track-wrap { position: fixed; inset: 0; visibility: hidden; touch-action: none; }   /* le glissé au doigt pilote le carrousel */
+body[data-view="carousel"] .track-wrap,
+body[data-view="to-carousel"] .track-wrap,
+body[data-view="to-flicker"] .track-wrap { visibility: visible; }
+.track { position: absolute; left: 0; top: 0; height: 0; }
+.track .media { top: 0; cursor: pointer; translate: 0 0; transition: translate 250ms var(--soft); }
+/* vue 02 : l'image survolée se soulève légèrement (le titre suit l'image survolée) */
+.track .media.lift { translate: 0 -8px; }
+.media { will-change: transform; }
+
+/* ---------- Footer ---------- */
+.foot {
+  position: fixed; z-index: 10; left: 50%; bottom: 32px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
+  white-space: nowrap; pointer-events: none;
+}
+
+
+/* ---------- Mobile (html.m) — feed vertical ---------- */
+.feed { display: none; }
+
+html.m { background: #fff; }
+html.m body {
+  background: #fff; overflow: visible; font-size: var(--fs, 12px);
+  -webkit-tap-highlight-color: transparent;
+}
+html.m body.locked { overflow: hidden; touch-action: none; }
+html.m .stage, html.m .track-wrap { display: none; }
+
+/* description fixe en haut (reste visible pendant le feed) ; toute la zone est tappable */
+html.m .info {
+  position: fixed;
+  left: 20px; right: 20px; width: auto; max-width: 362px; padding: 8px;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  z-index: 20; cursor: pointer;
+}
+html.m .toggle { margin-top: 0; margin-left: -16px; padding: 16px; }   /* cible tactile ~44 px, glyphe au même endroit */
+html.m .info[data-open="true"] { cursor: default; }
+
+/* feed */
+html.m .feed {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 0 8px calc(env(safe-area-inset-bottom, 0px) + 120px);
+}
+html.m .feed .spacer { flex: none; width: 1px; }
+html.m .feed .media {
+  position: relative; flex: none;
+  content-visibility: auto;          /* les images hors écran ne coûtent rien pendant les transitions */
+  transition: opacity 250ms var(--cubic);   /* fondu unique : 250 ms, courbe de la description */
+}
+html.m body[data-desc="open"] .feed .media, html.m body[data-desc="closing"] .feed .media { opacity: var(--dim, 0.05); }
+html.m body.isolated .feed .media:not(.focus) { opacity: var(--dim, 0.05); }
+
+/* footer : © seul ; nom du projet seulement quand une image est isolée */
+html.m .foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 20; }
+html.m .pname { visibility: hidden; }
+html.m body.isolated .pname { visibility: visible; }
+
+html.m:has(body.isolated) { overscroll-behavior: none; }
+

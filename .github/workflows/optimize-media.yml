@@ -1,0 +1,39 @@
+# Allège les images et vidéos ajoutées dans Assets/ (par Pages CMS ou à la main)
+# et enregistre leurs versions web dans web/. Les originaux restent intacts.
+name: Optimiser les médias
+
+on:
+  push:
+    paths:
+      - "Assets/**"
+      - "scripts/optimize_media.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: optimize-media-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Vérifier ffmpeg
+        run: ffmpeg -version | head -1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: python scripts/optimize_media.py
+      - name: Enregistrer les versions web
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web
+          if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+          git commit -m "Versions web des médias"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

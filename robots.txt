@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /portfolio
+Disallow: /portfolio-S01
+Disallow: /portfolio-S02
+
+Sitemap: https://www.333paul.com/sitemap.xml

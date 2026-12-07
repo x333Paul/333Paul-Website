@@ -1,0 +1,277 @@
+{
+  "projects": [
+    {
+      "title": "Strada",
+      "visible": true,
+      "images": [
+        {
+          "title": "Strada Signature",
+          "image": "/Assets/001.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Strada Website",
+          "image": "/Assets/002.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Strada Logo",
+          "image": "/Assets/007.jpg",
+          "orientation": "paysage"
+        }
+      ]
+    },
+    {
+      "title": "Curatr",
+      "visible": true,
+      "images": [
+        {
+          "title": "Curatr Labels",
+          "image": "/Assets/003.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Curatr Label",
+          "image": "/Assets/005.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Curatr Website",
+          "image": "/Assets/006.jpg",
+          "orientation": "paysage"
+        },
+        {
+          "title": "Curatr Website",
+          "image": "/Assets/013.jpg",
+          "orientation": "paysage"
+        }
+      ]
+    },
+    {
+      "title": "333",
+      "visible": true,
+      "images": [
+        {
+          "title": "333 Notice",
+          "image": "/Assets/004.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "333 Vision",
+          "image": "/Assets/009.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "333 Path",
+          "image": "/Assets/014.jpg",
+          "orientation": "portrait"
+        }
+      ]
+    },
+    {
+      "title": "Hyacinthe",
+      "visible": true,
+      "images": [
+        {
+          "title": "Hyacinthe",
+          "image": "/Assets/008.jpg",
+          "orientation": "paysage"
+        },
+        {
+          "title": "Hyacinthe",
+          "image": "/Assets/023.jpg",
+          "orientation": "paysage"
+        },
+        {
+          "title": "Hyacinthe Certificate",
+          "image": "/Assets/019.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Hyacinthe Certificate",
+          "image": "/Assets/025.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Hyacinthe Logotype",
+          "image": "/Assets/021.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Hyacinthe Logotype",
+          "image": "/Assets/024.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Hyacinthe Photography",
+          "image": "/Assets/026.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Hyacinthe Photography",
+          "image": "/Assets/027.jpg",
+          "orientation": "portrait"
+        }
+      ]
+    },
+    {
+      "title": "Feldman",
+      "visible": true,
+      "images": [
+        {
+          "title": "Feldman Logo",
+          "image": "/Assets/010.jpg",
+          "orientation": "paysage"
+        },
+        {
+          "title": "Feldman Logo",
+          "image": "/Assets/030.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Feldman Logotype",
+          "image": "/Assets/015.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Feldman Logotype",
+          "image": "/Assets/020.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Feldman",
+          "image": "/Assets/017.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Feldman",
+          "image": "/Assets/028.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Feldman",
+          "image": "/Assets/029.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Feldman Envelope",
+          "image": "/Assets/022.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Feldman Temp",
+          "image": "/Assets/031.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Feldman Card",
+          "image": "/Assets/032.jpg",
+          "orientation": "portrait"
+        }
+      ]
+    },
+    {
+      "title": "Amsterdam",
+      "visible": true,
+      "images": [
+        {
+          "title": "Amsterdam Index",
+          "image": "/Assets/011.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Amsterdam Book",
+          "image": "/Assets/012.jpg",
+          "orientation": "portrait"
+        }
+      ]
+    },
+    {
+      "title": "Exclusible",
+      "visible": true,
+      "images": [
+        {
+          "title": "Exclusible Monogram",
+          "image": "/Assets/016.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Exclusible Grid",
+          "image": "/Assets/018.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Exclusible",
+          "image": "/Assets/033.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Exclusible",
+          "image": "/Assets/034.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Exclusible Iconography",
+          "image": "/Assets/035.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Exclusible Server",
+          "image": "/Assets/036.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Exclusible Digital",
+          "image": "/Assets/037.jpg",
+          "orientation": "portrait"
+        }
+      ]
+    },
+    {
+      "title": "Heim+Viladrich",
+      "visible": true,
+      "images": [
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/038.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/039.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/041.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/042.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/043.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/044.jpg",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/040.mp4",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/045.mp4",
+          "orientation": "portrait"
+        }
+      ]
+    }
+  ]
+}

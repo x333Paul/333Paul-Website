@@ -1,0 +1,54 @@
+{
+  "description": "Paul is a Freelance graphic designer.\nHe develops identities, websites and narrative systems through a minimalist lens and a methodical approach.",
+  "previously": [
+    {
+      "name": "Feldman",
+      "role": "designer",
+      "url": "https://feldman.studio"
+    },
+    {
+      "name": "Antinomy",
+      "role": "internship",
+      "url": "https://www.antinomy.studio/"
+    }
+  ],
+  "contact": {
+    "links": [
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/x333paul/"
+      },
+      {
+        "label": "Are.na",
+        "url": "https://www.are.na/paul/channels"
+      }
+    ],
+    "email": "bonjour@333paul.com"
+  },
+  "clients": [
+    {
+      "name": "Enzo Nicolas",
+      "url": "https://www.enzonicolas.eu/"
+    },
+    {
+      "name": "Agid+Marcin",
+      "url": "https://agid-marcin.com/"
+    },
+    {
+      "name": "Jersey",
+      "url": "https://jerseyoffice.co/"
+    },
+    {
+      "name": "Grand Musique",
+      "url": "https://grand-musique-mgmt.com/"
+    },
+    {
+      "name": "Concrete Club",
+      "url": "https://concreteclub.studio/"
+    },
+    {
+      "name": "Chanel",
+      "url": "https://www.chanel.com/"
+    }
+  ]
+}
