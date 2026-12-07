@@ -1,9 +1,13 @@
 # Back-end du site 333paul.com (Pages CMS — https://app.pagescms.org)
 # Chaque enregistrement dans Pages CMS = un commit sur la branche choisie.
 
+# Les images du site sont déjà dans Assets/ : les nouvelles y vont aussi,
+# pour que toutes les images (anciennes et nouvelles) soient dans la même bibliothèque.
 media:
-  input: media
-  output: /media
+  input: Assets
+  output: /Assets
+  categories: [image, video]
+  rename: safe
 
 content:
   - name: projects
