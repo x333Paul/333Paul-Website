@@ -262,6 +262,17 @@
           "orientation": "portrait"
         }
       ]
+    },
+    {
+      "title": "Test",
+      "visible": true,
+      "images": [
+        {
+          "title": "Test 01",
+          "image": "/Assets/05-1.jpg",
+          "orientation": "portrait"
+        }
+      ]
     }
   ]
 }
