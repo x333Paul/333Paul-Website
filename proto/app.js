@@ -110,7 +110,8 @@ function setOpen(open) {
   if (open) {
     // le volet se déploie, les lignes arrivent une à une de haut en bas
     info.dataset.open = 'true';
-    LINES.forEach((l, i) => lnTimers.push(setTimeout(() => l.classList.add('on'), reduce ? 0 : i * P.lnStep)));
+    if (document.documentElement.classList.contains('instant')) LINES.forEach(l => l.classList.add('on'));
+    else LINES.forEach((l, i) => lnTimers.push(setTimeout(() => l.classList.add('on'), reduce ? 0 : i * P.lnStep)));
   } else {
     // miroir : les lignes partent de bas en haut, puis le volet se replie
     const n = LINES.length, step = reduce ? 0 : P.lnStep * 0.5;
@@ -370,5 +371,8 @@ $('tuneReset').addEventListener('click', () => {
 /* ---------- Démarrage ---------- */
 buildTune(); applyDescEasing(); applyDim();
 showFlicker(fi);
-setOpen(true);       // la description s'ouvre à l'arrivée : images à 25 %, arrêt sur image
+// à l'arrivée, la description est déjà dépliée (sans animation), puis se replie seule après introMs
+document.documentElement.classList.add('instant');
+setOpen(true);
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('instant')));
 startFlicker();

@@ -81,6 +81,8 @@ body[data-desc="open"] .media { cursor: default; }
   transition: transform 150ms var(--close);
 }
 .toggle:active { transform: scale(0.96); }
+/* arrivée : état ouvert posé d'un coup, sans transition */
+.instant .more, .instant .ln, .instant .stage, .instant .track-wrap, .instant .media { transition: none !important; }
 .toggle .sym { display: inline-block; width: 8px; text-align: left; }
 
 /* clavier : repère visible seulement à la navigation au clavier (pas au clic) */

@@ -50,15 +50,3 @@ html.m .tune { left: 12px; right: 12px; width: auto; bottom: calc(env(safe-area-
 html.m .tune label input { height: 28px; }
 html.m:has(body.isolated) { overscroll-behavior: none; }
 
-/* lisibilité : fondu blanc derrière la description (haut) et le © (bas) ; les images s'effacent en passant dessous */
-html.m body::before, html.m body::after {
-  content: ""; position: fixed; left: 0; right: 0; z-index: 15; pointer-events: none;
-}
-html.m body::before {
-  top: 0; height: calc(env(safe-area-inset-top, 0px) + 150px);
-  background: linear-gradient(to bottom, #fff 0, #fff calc(env(safe-area-inset-top, 0px) + 110px), rgba(255,255,255,0) 100%);
-}
-html.m body::after {
-  bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 96px);
-  background: linear-gradient(to top, #fff 0, #fff calc(env(safe-area-inset-bottom, 0px) + 48px), rgba(255,255,255,0) 100%);
-}

@@ -231,7 +231,8 @@ function setOpen(open) {
   lnTimers.forEach(clearTimeout); lnTimers = [];
   if (open) {
     info.dataset.open = 'true';
-    LINES.forEach((l, i) => lnTimers.push(setTimeout(() => l.classList.add('on'), reduce ? 0 : i * P.lnStep)));
+    if (root.classList.contains('instant')) LINES.forEach(l => l.classList.add('on'));
+    else LINES.forEach((l, i) => lnTimers.push(setTimeout(() => l.classList.add('on'), reduce ? 0 : i * P.lnStep)));
   } else {
     const n = LINES.length, step = reduce ? 0 : P.lnStep * 0.5;
     LINES.forEach((l, i) => lnTimers.push(setTimeout(() => l.classList.remove('on'), (n - 1 - i) * step)));
@@ -291,4 +292,9 @@ document.querySelector('.tune-foot').textContent = 'Tap sur une image : isoler +
 buildTune(); applyVars();
 addEventListener('resize', applyVars);
 scrollTo(0, 0);
-if (P.introMs > 0) { setOpen(true); introTimer = setTimeout(() => setOpen(false), P.introMs); }
+if (P.introMs > 0) {
+  // à l'arrivée, la description est déjà dépliée (sans animation), puis se replie seule
+  root.classList.add('instant'); setOpen(true);
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('instant')));
+  introTimer = setTimeout(() => setOpen(false), P.introMs);
+}
