@@ -141,8 +141,35 @@ function render() {
   else if (g >= MID + N) { pos += copyW; snap.target += copyW; g -= N; }
   gi = g;
   track.style.transform = `translate3d(${pos}px, ${topLine()}px, 0)`;
-  pname.textContent = items[gi].data.title;
+  updateHover();
 }
+
+/* Survol (souris seulement) : l'image sous le curseur se soulève de 8 px et donne son titre.
+   Recalculé aussi quand le carrousel bouge sous un curseur immobile. */
+const CAN_HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+let mouse = null, hovered = null;
+function updateHover() {
+  let h = null;
+  if (CAN_HOVER && mouse && view() === 'carousel' && !descOpen() && drag.id === null) {
+    const y = mouse.y - topLine() + (hovered ? 8 : 0);
+    const cx = mouse.x - pos;
+    const i = nearestAt(cx), it = items[i];
+    if (it && cx >= it.x && cx <= it.x + it.w && y >= 0 && y <= it.h) h = it;
+  }
+  if (h !== hovered) {
+    if (hovered) hovered.el.classList.remove('lift');
+    hovered = h;
+    if (h) h.el.classList.add('lift');
+  }
+  pname.textContent = (hovered || items[gi]).data.title;
+}
+function nearestAt(cx) {
+  let lo = 0, hi = items.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (items[m].x + items[m].w + GAP / 2 < cx) lo = m + 1; else hi = m; }
+  return lo;
+}
+addEventListener('mousemove', e => { mouse = { x: e.clientX, y: e.clientY }; if (view() === 'carousel') updateHover(); });
+document.addEventListener('mouseleave', () => { mouse = null; updateHover(); });
 
 /* Aimant : scroll libre, ressort seulement à la fin */
 const snap = { target: 0, v: 0, raf: 0, last: 0 };
@@ -242,13 +269,13 @@ async function toCarousel() {
   pos = posFor(MID + fi); render();
   setView('to-carousel');
   await runGather(gi, +1);
-  setView('carousel'); busy = false;
+  setView('carousel'); busy = false; updateHover();
 }
 async function toFlicker() {
   if (busy) return; busy = true;
   stopSnap(); clearTimeout(wheelTimer);
   pos = posFor(gi); render();        // recale l'image centrale
-  setView('to-flicker');
+  setView('to-flicker'); updateHover();
   await runGather(gi, -1);
   fi = gi - MID; showFlicker(fi);
   busy = false; startFlicker();
