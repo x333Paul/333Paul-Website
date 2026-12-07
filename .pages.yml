@@ -16,7 +16,9 @@ content:
         label: Projets
         type: object
         list:
-          collapsible: true
+          collapsible:
+            collapsed: true
+            summary: "Projet {index} · {title}"
         fields:
           - name: title
             label: Titre du projet
@@ -31,7 +33,10 @@ content:
             label: Images
             description: "La taille est tirée au hasard dans l'orientation choisie : une image paysage reste toujours en paysage, une portrait en portrait."
             type: object
-            list: true
+            list:
+              collapsible:
+                collapsed: true
+                summary: "Image {index} · {orientation} · {image}"
             fields:
               - name: image
                 label: Image
@@ -63,7 +68,9 @@ content:
       - name: previously
         label: Previously at
         type: object
-        list: true
+        list:
+          collapsible:
+            summary: "{index}. {name}"
         fields:
           - name: name
             label: Nom
@@ -83,7 +90,9 @@ content:
           - name: links
             label: Liens
             type: object
-            list: true
+            list:
+              collapsible:
+                summary: "{index}. {label}"
             fields:
               - name: label
                 label: Nom affiché
@@ -100,7 +109,9 @@ content:
       - name: clients
         label: Clients & Collaborations
         type: object
-        list: true
+        list:
+          collapsible:
+            summary: "{index}. {name}"
         fields:
           - name: name
             label: Nom
