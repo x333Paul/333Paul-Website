@@ -1,0 +1,112 @@
+# Back-end du site 333paul.com (Pages CMS — https://app.pagescms.org)
+# Chaque enregistrement dans Pages CMS = un commit sur la branche choisie.
+
+media:
+  input: media
+  output: /media
+
+content:
+  - name: projects
+    label: Projets
+    icon: image-01
+    type: file
+    path: content/projects.json
+    fields:
+      - name: projects
+        label: Projets
+        type: object
+        list:
+          collapsible: true
+        fields:
+          - name: title
+            label: Titre du projet
+            description: Affiché sous l'image quand elle est sélectionnée.
+            type: string
+            required: true
+          - name: visible
+            label: Affiché sur le site
+            type: boolean
+            default: true
+          - name: images
+            label: Images
+            description: "La taille est tirée au hasard dans l'orientation choisie : une image paysage reste toujours en paysage, une portrait en portrait."
+            type: object
+            list: true
+            fields:
+              - name: image
+                label: Image
+                type: image
+                required: true
+              - name: orientation
+                label: Orientation
+                type: select
+                required: true
+                default: portrait
+                options:
+                  values:
+                    - value: portrait
+                      label: Portrait
+                    - value: paysage
+                      label: Paysage
+
+  - name: infos
+    label: Infos
+    icon: information-circle
+    type: file
+    path: content/infos.json
+    fields:
+      - name: description
+        label: Description
+        description: Un retour à la ligne ici = un retour à la ligne sur le site.
+        type: text
+        required: true
+      - name: previously
+        label: Previously at
+        type: object
+        list: true
+        fields:
+          - name: name
+            label: Nom
+            type: string
+            required: true
+          - name: role
+            label: Rôle
+            description: "Affiché entre parenthèses, par exemple « designer »."
+            type: string
+          - name: url
+            label: Lien
+            type: string
+      - name: contact
+        label: Contact
+        type: object
+        fields:
+          - name: links
+            label: Liens
+            type: object
+            list: true
+            fields:
+              - name: label
+                label: Nom affiché
+                type: string
+                required: true
+              - name: url
+                label: Lien
+                type: string
+                required: true
+          - name: email
+            label: Email
+            description: Copié dans le presse-papier au clic sur « Email ».
+            type: string
+      - name: clients
+        label: Clients & Collaborations
+        type: object
+        list: true
+        fields:
+          - name: name
+            label: Nom
+            type: string
+            required: true
+          - name: url
+            label: Lien
+            description: Laisser vide si le nom ne doit pas être cliquable.
+            type: string

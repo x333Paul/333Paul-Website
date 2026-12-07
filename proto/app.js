@@ -85,7 +85,7 @@ const view = () => body.dataset.view;
 function makeMedia(item) {
   const d = document.createElement('div'), s = SIZES[item.size];
   d.className = 'media'; d.style.width = s.w + 'px'; d.style.height = s.h + 'px';
-  const img = new Image(); img.src = `assets/${item.id}.jpg`; img.alt = item.title; img.draggable = false;
+  const img = new Image(); img.src = (item.src || `assets/${item.id}.jpg`); img.alt = item.title; img.draggable = false;
   d.appendChild(img); return d;
 }
 
@@ -128,7 +128,7 @@ const stageEl = makeMedia(SEQ[0]); stage.appendChild(stageEl);
 function showFlicker(i) {
   const it = SEQ[i], s = SIZES[it.size];
   stageEl.style.width = s.w + 'px'; stageEl.style.height = s.h + 'px';
-  stageEl.firstChild.src = `assets/${it.id}.jpg`; stageEl.firstChild.alt = it.title;
+  stageEl.firstChild.src = (it.src || `assets/${it.id}.jpg`); stageEl.firstChild.alt = it.title;
 }
 // Frein : tant que le pad (ou la molette) bouge, on reste sur la même image — comme un pouce posé sur une story.
 // Au relâché, le flickering repart en reprenant progressivement sa vitesse.
@@ -156,7 +156,7 @@ addEventListener('wheel', e => {
   e.preventDefault();
   lastWheel = performance.now();
 }, { passive: false });
-SEQ.forEach(it => { const i = new Image(); i.src = `assets/${it.id}.jpg`; });
+SEQ.forEach(it => { const i = new Image(); i.src = (it.src || `assets/${it.id}.jpg`); });
 
 /* ---------- Vue 02 : carrousel ---------- */
 const items = [];
@@ -329,7 +329,7 @@ toggleBtn.addEventListener('click', e => { clearTimeout(introTimer); setOpen(!de
 $('email').addEventListener('click', e => {
   e.preventDefault();
   const a = e.currentTarget;
-  try { navigator.clipboard.writeText('bonjour@333paul.com').catch(() => {}); } catch {}
+  try { navigator.clipboard.writeText(a.dataset.email || 'bonjour@333paul.com').catch(() => {}); } catch {}
   a.textContent = 'copied to clipboard'; a.classList.add('copied');
   clearTimeout(a._t); a._t = setTimeout(() => { a.textContent = 'Email'; a.classList.remove('copied'); }, 1600);
 });

@@ -99,7 +99,7 @@ function appendBatch() {
     const d = document.createElement('div');
     d.className = 'media';
     d.style.width = Math.round(s.w * k) + 'px'; d.style.height = Math.round(s.h * k) + 'px';
-    const img = new Image(); img.src = `assets/${data.id}.jpg`; img.alt = data.title; img.loading = 'lazy'; img.draggable = false;
+    const img = new Image(); img.src = (data.src || `assets/${data.id}.jpg`); img.alt = data.title; img.loading = 'lazy'; img.draggable = false;
     d.appendChild(img); feed.appendChild(d);
     const it = { el: d, data }; items.push(it);
     d.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - lastTouchTap > 700) onImageTap(it); });
@@ -254,7 +254,7 @@ document.addEventListener('click', e => {
 $('email').addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   const a = e.currentTarget;
-  try { navigator.clipboard.writeText('bonjour@333paul.com').catch(() => {}); } catch {}
+  try { navigator.clipboard.writeText(a.dataset.email || 'bonjour@333paul.com').catch(() => {}); } catch {}
   a.textContent = 'copied to clipboard'; a.classList.add('copied');
   clearTimeout(a._t); a._t = setTimeout(() => { a.textContent = 'Email'; a.classList.remove('copied'); }, 1600);
 });
