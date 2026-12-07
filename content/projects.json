@@ -260,6 +260,16 @@
           "title": "Heim+Viladrich",
           "image": "/Assets/044.jpg",
           "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/040.mp4",
+          "orientation": "portrait"
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/045.mp4",
+          "orientation": "portrait"
         }
       ]
     },

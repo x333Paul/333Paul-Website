@@ -50,6 +50,9 @@ content:
                 label: Image
                 type: image
                 required: true
+                description: Image (jpg, png, webp, gif) ou vidéo (mp4). Une version allégée pour le web est créée automatiquement.
+                options:
+                  extensions: [jpg, jpeg, png, webp, gif, mp4, mov, webm]
               - name: orientation
                 label: Orientation
                 type: select
