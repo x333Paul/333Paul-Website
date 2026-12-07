@@ -106,6 +106,7 @@ a:focus-visible, button:focus-visible { outline: none; text-decoration: underlin
 /* Vue 01 */
 .stage { position: fixed; inset: 0; pointer-events: none; }
 .stage .media { left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
+.stage .media > * { pointer-events: none; }   /* le clic vise toujours le cadre, même si l'image change pendant la pression */
 body[data-view="carousel"] .stage,
 body[data-view="to-carousel"] .stage,
 body[data-view="to-flicker"] .stage { visibility: hidden; }
