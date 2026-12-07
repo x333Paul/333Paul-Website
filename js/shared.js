@@ -51,7 +51,8 @@ const orientationOf = r => (r > 1 ? 'L' : 'P');
 function pickSizes(list, prevSize, wrap) {
   let last = prevSize;
   list.forEach((it, i) => {
-    let opts = SIZE_SETS[orientationOf(it.ratio)].filter(s => s !== last);
+    // vidéos : toujours en 3:4, jamais rognées en carré (M_P)
+    let opts = SIZE_SETS[orientationOf(it.ratio)].filter(s => s !== last && !(s === 'M_P' && isVideo(it.src)));
     if (wrap && i === list.length - 1) { const o2 = opts.filter(s => s !== list[0].size); if (o2.length) opts = o2; }
     it.size = opts[Math.random() * opts.length | 0];
     last = it.size;
