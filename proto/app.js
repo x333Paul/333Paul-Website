@@ -23,7 +23,7 @@ const GROUPS = [
     descC: ['Volet : amorti', 32, 8, 70, 1],
     lnStep: ['Cascade : délai entre lignes (ms)', 25, 0, 120, 5],
     lnDur: ['Cascade : durée d\'une ligne (ms)', 250, 0, 800, 10],
-    introMs: ['Intro : temps ouverte (ms)', 1800, 0, 8000, 100],
+    introMs: ['Intro : temps ouverte (ms)', 1500, 0, 8000, 100],
   }],
   ['Transition vue 01 ⇄ 02', {
     spreadMul: ['Écartement de départ (× bord d\'écran)', 1, 0.5, 4, 0.1],
@@ -48,7 +48,7 @@ const loadPrev = () => { try {
   v = v || {}; Object.keys(v).forEach(k => { if (!(k in DEFAULTS)) delete v[k]; }); return v;
 } catch { return {}; } };
 let P = Object.assign({}, DEFAULTS, loadPrev());
-if (P.introMs === 2600) P.introMs = DEFAULTS.introMs;   // ancienne valeur par défaut enregistrée : passe à 1,8 s
+if (P.introMs === 2600 || P.introMs === 1800) P.introMs = DEFAULTS.introMs;   // anciennes valeurs par défaut enregistrées : passe à 1,5 s
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(P)); } catch {} };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
