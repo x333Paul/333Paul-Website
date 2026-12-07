@@ -28,7 +28,7 @@ html.m .feed .spacer { flex: none; width: 1px; }
 html.m .feed .media {
   position: relative; flex: none;
   content-visibility: auto;          /* les images hors écran ne coûtent rien pendant les transitions */
-  transition: opacity 250ms var(--soft);
+  transition: opacity 250ms var(--cubic);   /* fondu unique : 250 ms, courbe de la description */
 }
 html.m body[data-desc="open"] .feed .media, html.m body[data-desc="closing"] .feed .media { opacity: var(--dim, 0.05); }
 html.m body.isolated .feed .media:not(.focus) { opacity: var(--dim, 0.05); }

@@ -25,7 +25,7 @@ const GROUPS = [
   ['Description', {
     dim: ['Opacité des images derrière (%)', 5, 0, 100, 1],
     descK: ['Volet : raideur', 300, 60, 900, 10],
-    descC: ['Volet : amorti', 32, 8, 70, 1],
+    descC: ['Volet : amorti', 34, 8, 70, 1],
     lnStep: ['Cascade : délai entre lignes (ms)', 25, 0, 120, 5],
     lnDur: ['Cascade : durée d\'une ligne (ms)', 250, 0, 800, 10],
     introMs: ['Intro : temps ouverte (ms, 0 = pas d\'intro)', 1500, 0, 8000, 100],
@@ -35,7 +35,8 @@ const DEFAULTS = {};
 GROUPS.forEach(([, g]) => Object.entries(g).forEach(([k, v]) => DEFAULTS[k] = v[1]));
 const STORE = '333proto-m4';
 let P = Object.assign({}, DEFAULTS, (() => { try { const v = JSON.parse(localStorage.getItem(STORE) || '{}'); Object.keys(v).forEach(k => { if (!(k in DEFAULTS)) delete v[k]; }); return v; } catch { return {}; } })());
-if (P.introMs === 2600 || P.introMs === 1800) P.introMs = DEFAULTS.introMs;   // anciennes valeurs par défaut enregistrées : passe à 1,5 s
+if (P.introMs === 2600 || P.introMs === 1800) P.introMs = DEFAULTS.introMs;
+if (P.descC === 32) P.descC = DEFAULTS.descC;   // un seul ressort de base : 300/34   // anciennes valeurs par défaut enregistrées : passe à 1,5 s
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(P)); } catch {} };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.documentElement;
@@ -204,7 +205,7 @@ addEventListener('scroll', () => {
 /* Défilement natif (comme le site actuel) + aimant doux une fois le geste fini :
    si une image est proche du centre quand tout s'arrête, elle s'y cale. */
 let fingers = 0, idleT = 0, magnetBusy = false;
-addEventListener('touchstart', e => { fingers = e.touches.length; magnetBusy = false; }, { passive: true });
+addEventListener('touchstart', e => { fingers = e.touches.length; magnetBusy = false; if (animating && !focus) { cancelAnimationFrame(anim); animating = false; } }, { passive: true });
 addEventListener('touchend', e => { fingers = e.touches.length; armMagnet(); }, { passive: true });
 addEventListener('scroll', armMagnet, { passive: true });
 function armMagnet() { clearTimeout(idleT); idleT = setTimeout(magnet, 140); }
@@ -213,7 +214,7 @@ function magnet() {
   const c = centered(); if (c < 0) return;
   const r = items[c].el.getBoundingClientRect(), off = r.top + r.height / 2 - innerHeight / 2;
   if (Math.abs(off) < 2 || Math.abs(off) > r.height * P.magnetZone / 100) return;
-  magnetBusy = true; scrollBy({ top: off, behavior: reduce ? 'auto' : 'smooth' });
+  magnetBusy = true; springScroll(scrollY + off);   // même ressort que l'isolation (300/34), identique sur tous les téléphones
   setTimeout(() => { magnetBusy = false; }, 500);
 }
 

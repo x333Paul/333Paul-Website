@@ -6,6 +6,8 @@
 }
 
 :root {
+  /* mouvement : ressort de base 300/34 (volet, aimants, isolation), ressort signature 445/40 (vue 01 → 02),
+     fondus 250 ms en --cubic, survols 250 ms en --soft, pression 150 ms en --close */
   --bg: #f6f6f6;
   --anthracite: #333;
   --grey: #999;
@@ -58,7 +60,7 @@ a { color: inherit; text-decoration: none; }
 :root { --cubic: cubic-bezier(0.76, 0, 0.24, 1); }
 
 /* images atténuées quand la description est ouverte */
-.stage, .track-wrap { transition: opacity 250ms var(--soft); }
+.stage, .track-wrap { transition: opacity 250ms var(--cubic); }   /* fondu unique : 250 ms, courbe de la description */
 body[data-desc="open"] .stage, body[data-desc="open"] .track-wrap,
 body[data-desc="closing"] .stage, body[data-desc="closing"] .track-wrap { opacity: var(--dim, 0.25); }
 
