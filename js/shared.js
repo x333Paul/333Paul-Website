@@ -97,6 +97,46 @@ function mediaNode(item, cssW, { lazy = false } = {}) {
 }
 const mediaReady = n => n.tagName === 'VIDEO' ? n.readyState >= 2 : (n.complete && n.naturalWidth > 0);
 
+
+/* ---------- Vue projet : outils communs desktop + mobile ---------- */
+function projectOrder(data) {
+  const imgs = data.project.images, first = imgs.find(im => im.id === data.id) || imgs[0];
+  return [first, ...imgs.filter(im => im !== first)];
+}
+
+/* Animation pilotée par un ressort : fn(k) avec k de 0 à 1 (dépassement compris) */
+function springRun(k, c, fn, { instant = false } = {}) {
+  return new Promise(res => {
+    const sp = springSampler(k, c), t0 = performance.now();
+    fn(0);
+    const frame = now => {
+      const t = REDUCE || instant ? sp.dur : now - t0;
+      fn(sp.at(t));
+      if (t < sp.dur) requestAnimationFrame(frame); else { fn(1); res(); }
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+const lerp = (a, b, k) => a + (b - a) * k;
+// Couverture déjà chargée : on la reprend telle quelle (pas de clignotement pendant le zoom),
+// puis la version à la bonne taille la remplace dès qu'elle est prête.
+function seedFrom(target, srcMedia) {
+  const n = srcMedia && srcMedia.querySelector('img');
+  const hi = target.firstChild;
+  if (!n || !mediaReady(n) || !hi || hi.tagName !== 'IMG') return;
+  const tmp = new Image(); tmp.src = n.currentSrc || n.src; tmp.alt = n.alt; tmp.draggable = false;
+  target.replaceChild(tmp, hi);
+  (hi.decode ? hi.decode() : Promise.reject()).then(() => { if (tmp.parentNode === target) target.replaceChild(hi, tmp); }).catch(() => {
+    hi.addEventListener('load', () => { if (tmp.parentNode === target) target.replaceChild(hi, tmp); }, { once: true });
+  });
+}
+
+const loaded = (n, ms) => !n || mediaReady(n) ? Promise.resolve() : Promise.race([
+  new Promise(r => { n.addEventListener('load', r, { once: true }); n.addEventListener('loadeddata', r, { once: true }); n.addEventListener('error', r, { once: true }); }),
+  new Promise(r => setTimeout(r, ms)),
+]);
+
 /* ---------- Contenu ---------- */
 let IMAGES = [];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

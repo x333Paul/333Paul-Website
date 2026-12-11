@@ -337,10 +337,6 @@ const PV = {
   pageDim: [0.7, 0.45],         // (CSS) opacité des pages du dépliant
 };
 
-function projectOrder(data) {
-  const imgs = data.project.images, first = imgs.find(im => im.id === data.id) || imgs[0];
-  return [first, ...imgs.filter(im => im !== first)];
-}
 const pvW = () => Math.max(200, Math.min(PV.baseW, Math.round((innerHeight - 192) * 3 / 4)));
 
 /* DOM de la vue projet */
@@ -528,34 +524,8 @@ addEventListener('wheel', e => {
   fIdle = setTimeout(() => { fPeak = 0; feedSnapTo(feedAhead(-fWheelV), fWheelV); fWheelV = 0; }, P.idleMs);
 }, { passive: false });
 
-/* Animation pilotée par un ressort : fn(k) avec k de 0 à 1 (dépassement compris) */
-function springRun(k, c, fn, { instant = false } = {}) {
-  return new Promise(res => {
-    const sp = springSampler(k, c), t0 = performance.now();
-    fn(0);
-    const frame = now => {
-      const t = reduce || instant ? sp.dur : now - t0;
-      fn(sp.at(t));
-      if (t < sp.dur) requestAnimationFrame(frame); else { fn(1); res(); }
-    };
-    requestAnimationFrame(frame);
-  });
-}
-const lerp = (a, b, k) => a + (b - a) * k;
 function cardRect(it, lifted) {
   return { x: it.x + pos, y: topLine() - (lifted ? 8 : 0), w: it.w, h: it.h };
-}
-// Couverture déjà chargée : on la reprend telle quelle (pas de clignotement pendant le zoom),
-// puis la version à la bonne taille la remplace dès qu'elle est prête.
-function seedFrom(target, srcMedia) {
-  const n = srcMedia && srcMedia.querySelector('img');
-  const hi = target.firstChild;
-  if (!n || !mediaReady(n) || !hi || hi.tagName !== 'IMG') return;
-  const tmp = new Image(); tmp.src = n.currentSrc || n.src; tmp.alt = n.alt; tmp.draggable = false;
-  target.replaceChild(tmp, hi);
-  (hi.decode ? hi.decode() : Promise.reject()).then(() => { if (tmp.parentNode === target) target.replaceChild(hi, tmp); }).catch(() => {
-    hi.addEventListener('load', () => { if (tmp.parentNode === target) target.replaceChild(hi, tmp); }, { once: true });
-  });
 }
 // Vue 02 ⇄ 03 : l'image grandit (ou rapetisse) seule ; les voisines s'écartent exactement comme
 // pour le retour à la vue 01 (même ressort 445/40, juste hors écran) ; le reste du feed n'est pas animé.
@@ -588,7 +558,7 @@ async function openProject(card, { instant = false } = {}) {
   pvBusy = true;
   stopSnap(); clearTimeout(wheelTimer);
   const project = card.data.project, order = projectOrder(card.data);
-  pv = buildFeed(project, order); pv.from = card;
+  pv = buildFeed(project, order); pv.from = card; pv.origin = card;
   seedFrom(pv.els[0], card.el.querySelector(':scope > .media'));
   buildPanel(project, order.length); renderFeed();
   setView('to-project');
@@ -601,10 +571,6 @@ async function openProject(card, { instant = false } = {}) {
   setView('project'); pvBusy = false; settled();
   setPeek(false);   // l'aperçu du projet suivant se charge déjà, caché
 }
-const loaded = (n, ms) => !n || mediaReady(n) ? Promise.resolve() : Promise.race([
-  new Promise(r => { n.addEventListener('load', r, { once: true }); n.addEventListener('loadeddata', r, { once: true }); n.addEventListener('error', r, { once: true }); }),
-  new Promise(r => setTimeout(r, ms)),
-]);
 // Fermer : l'image affichée retourne à sa place dans le carrousel (pas forcément celle d'où l'on vient)
 async function closeProject() {
   if (pvBusy || !pv) return;
@@ -615,10 +581,10 @@ async function closeProject() {
     const k = SEQ.findIndex(it => it.id === id), lap = items[gi] ? items[gi].lap : 0;
     // la même image la plus proche de là où l'on était dans le carrousel
     const cands = [lap - 1, lap, lap + 1].map(L => itemAt(L, k));
-    const ref = items.indexOf(pv.from || items[gi]);
+    const ref = items.indexOf(pv.origin || items[gi]);
     const ci = cands.reduce((a, b) => Math.abs(b - ref) < Math.abs(a - ref) ? b : a);
     card = items[ci];
-    if (pv.from) pv.from.el.style.visibility = '';
+    if (pv.origin) pv.origin.el.style.visibility = '';   // la carte d'où l'on était parti réapparaît
     items.forEach(it => it.el.style.transform = '');
     pos = posFor(items.indexOf(card)); render();
     card.el.style.visibility = 'hidden';
@@ -648,7 +614,7 @@ async function goNext() {
   pvBusy = true; feedStop();
   const old = pv, H = innerHeight;
   const peekTop = H - PV.peek;
-  const nv = buildFeed(np, np.images.slice()); nv.from = null;
+  const nv = buildFeed(np, np.images.slice()); nv.from = null; nv.origin = old.origin;
   seedFrom(nv.els[0], peek.querySelector('.media'));
   const dy = peekTop - nv.L.ys[0];
   // l'ancienne dernière image est chassée hors de l'écran par le haut, quel que soit le ratio de la nouvelle
