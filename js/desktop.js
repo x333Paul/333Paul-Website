@@ -183,7 +183,8 @@ const CAN_HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
 let mouse = null, hovered = null;
 function updateHover() {
   let h = null;
-  if (CAN_HOVER && mouse && view() === 'carousel' && !descOpen() && drag.id === null) {
+  // pas de survol pendant que le carrousel bouge (molette, aimant, glissé) : il revient quand tout est posé
+  if (CAN_HOVER && mouse && view() === 'carousel' && !descOpen() && drag.id === null && !carMoving) {
     const y = mouse.y - topLine() + (hovered ? 8 : 0);
     const cx = mouse.x - pos;
     const i = nearestAt(cx), it = items[i];
@@ -214,19 +215,22 @@ document.addEventListener('mouseleave', () => { mouse = null; updateHover(); });
 
 /* Aimant : scroll libre, ressort seulement à la fin */
 const snap = { target: 0, v: 0, raf: 0, last: 0 };
+let carMoving = false;
+function settle() { carMoving = false; updateHover(); }
 function snapTo(i, v0 = 0) {
+  carMoving = true;
   snap.target = posFor(i); snap.v = v0;
   cancelAnimationFrame(snap.raf); snap.last = performance.now();
   const step = now => {
     const dt = Math.min(0.032, (now - snap.last) / 1000); snap.last = now;
-    if (reduce) { pos = snap.target; render(); return; }
+    if (reduce) { pos = snap.target; render(); settle(); return; }
     // sous-pas pour la stabilité
     for (let s = 0; s < 4; s++) {
       const a = -P.snapK * (pos - snap.target) - P.snapC * snap.v;
       snap.v += a * dt / 4; pos += snap.v * dt / 4;
     }
     render();
-    if (Math.abs(pos - snap.target) < 0.3 && Math.abs(snap.v) < 5) { pos = snap.target; render(); return; }
+    if (Math.abs(pos - snap.target) < 0.3 && Math.abs(snap.v) < 5) { pos = snap.target; render(); settle(); return; }
     snap.raf = requestAnimationFrame(step);
   };
   snap.raf = requestAnimationFrame(step);
@@ -253,7 +257,7 @@ addEventListener('wheel', e => {
   if (peakV > P.captureV && Math.abs(wheelV) < P.captureV && dt < 60) {
     peakV = 0; captured = true; snapTo(nearestAhead(wheelV), wheelV); return;
   }
-  stopSnap(); pos -= d; render();
+  stopSnap(); carMoving = true; pos -= d; render();
   wheelTimer = setTimeout(() => { peakV = 0; snapTo(nearestAhead(wheelV), wheelV); wheelV = 0; }, P.idleMs);
 }, { passive: false });
 // cible : l'image où l'élan nous amène (projection courte de la vitesse)
@@ -559,20 +563,26 @@ async function animateOpenClose(card, dir, { instant = false, idx = 0 } = {}) {
   const from = { x: cr.x, y: cr.y + off, w: cr.w, h: cr.h };        // dans le repère du feed
   const to = { x: L.left, y: L.ys[idx], w: L.W, h: L.hs[idx] };
   const nb = rankedItems(items.indexOf(card));
-  const spread = (innerWidth / 2 - card.w / 2) * P.spreadMul - GAP;
+  // écart de base = celui de la vue 01 ; si l'image cliquée n'est pas au centre, chaque côté s'écarte
+  // au moins assez pour que sa première voisine sorte de l'écran
+  const base = (innerWidth / 2 - card.w / 2) * P.spreadMul - GAP;
+  const n1 = sd => nb.find(n => n.s === sd);
+  const L1 = n1(-1), R1 = n1(1);
+  const spreadL = Math.max(base, L1 ? L1.it.x + pos + L1.it.w + GAP : 0);
+  const spreadR = Math.max(base, R1 ? innerWidth - (R1.it.x + pos) + GAP : 0);
   const others = pv.els.filter(d => d !== el);
   others.forEach(d => d.style.visibility = 'hidden');
   el.style.zIndex = 2;
   await springRun(P.gatherK, P.gatherC, x => {
     const k = dir > 0 ? x : 1 - x;
     Object.assign(el.style, { left: lerp(from.x, to.x, k) + 'px', top: lerp(from.y, to.y, k) + 'px', width: lerp(from.w, to.w, k) + 'px', height: lerp(from.h, to.h, k) + 'px' });
-    nb.forEach(({ it, s }) => it.el.style.transform = `translate3d(${s * spread * Math.max(0, k)}px,0,0)`);
+    nb.forEach(({ it, s }) => it.el.style.transform = `translate3d(${s * (s < 0 ? spreadL : spreadR) * Math.max(0, k)}px,0,0)`);
   }, { instant });
   el.style.zIndex = '';
   if (dir > 0) others.forEach(d => d.style.visibility = '');
 }
 async function openProject(card, { instant = false } = {}) {
-  if (pvBusy || pv || !card.data.project) return;
+  if (pvBusy || pv || busy || !card.data.project) return;
   pvBusy = true;
   stopSnap(); clearTimeout(wheelTimer);
   const project = card.data.project, order = projectOrder(card.data);
@@ -671,6 +681,7 @@ document.addEventListener('click', e => {
   else if (v === 'carousel') {
     // image d'un projet : ouvre le projet ; image libre (filler) ou blanc : retour à la vue 01
     const card = e.target.closest('.card.openable');
+    if (busy) return;   // le carrousel est encore en train d'arriver
     if (card && card._item) openProject(card._item); else toFlicker();
   }
 });
@@ -719,7 +730,7 @@ addEventListener('pointermove', e => {
   if (e.pointerId !== drag.id) return;
   const now = performance.now(), dx = e.clientX - drag.x, dt = Math.max(1, now - drag.t);
   if (!drag.moved && Math.abs(e.clientX - drag.x0) < 6) return;
-  if (!drag.moved) { drag.moved = true; stopSnap(); clearTimeout(wheelTimer); }
+  if (!drag.moved) { drag.moved = true; carMoving = true; stopSnap(); clearTimeout(wheelTimer); }
   drag.v = 0.7 * (dx / dt * 1000) + 0.3 * drag.v; drag.x = e.clientX; drag.t = now;
   pos += dx; render();
 });
