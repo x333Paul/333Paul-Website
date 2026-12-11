@@ -47,15 +47,17 @@ function springEasing(k, c) {
 
 /* ---------- Ordre et tailles ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
-// orientation fixe par image ; taille tirée au hasard dans son orientation, jamais la même que la voisine
-const SIZE_SETS = { P: ['S_P', 'M_P', 'L_P'], L: ['M_L', 'L_L'] };
-const orientationOf = r => (r > 1 ? 'L' : 'P');
+// Tailles (Pages CMS) : une taille principale (toujours utilisée dans la vue projet, où elle donne le ratio)
+// + des tailles secondaires possibles dans le carrousel. À chaque tour, une taille est tirée parmi elles,
+// jamais la même que la voisine.
+const SIZE_KEYS = ['S_P', 'M_P', 'L_P', 'M_L', 'L_L'];
+const SIZE_RATIO = { S_P: 3 / 4, L_P: 3 / 4, M_P: 1, M_L: 3 / 2, L_L: 3 / 2 };   // largeur / hauteur
 function pickSizes(list, prevSize, wrap) {
   let last = prevSize;
   list.forEach((it, i) => {
-    // vidéos : toujours en 3:4, jamais rognées en carré (M_P)
-    let opts = SIZE_SETS[orientationOf(it.ratio)].filter(s => s !== last && !(s === 'M_P' && isVideo(it.src)));
+    let opts = it.allowed.filter(s => s !== last);
     if (wrap && i === list.length - 1) { const o2 = opts.filter(s => s !== list[0].size); if (o2.length) opts = o2; }
+    if (!opts.length) opts = it.allowed;          // une seule taille possible : tant pis pour la règle des voisines
     it.size = opts[Math.random() * opts.length | 0];
     last = it.size;
   });
@@ -65,8 +67,9 @@ function pickSizes(list, prevSize, wrap) {
 /* ---------- Médias ---------- */
 const isVideo = p => /\.(mp4|mov|webm)$/i.test(p);
 // prévisualisation (raw.githack.com) : contenu et médias relus en direct sur la branche GitHub, sans cache
+// (la branche ou le commit est lu dans l'adresse githack : …/x333Paul/333Paul-Website/<branche ou commit>/index.html)
 const BASE = /githack\.com$/.test(location.hostname)
-  ? 'https://raw.githubusercontent.com/x333Paul/333Paul-Website/claude/project-thread-te81xy/' : '';
+  ? 'https://raw.githubusercontent.com/' + location.pathname.split('/').slice(1, -1).join('/') + '/' : '';
 const local = p => BASE + String(p || '').replace(/^\//, '');      // chemins relatifs : marche sur 333paul.com comme en prévisualisation
 const stem = p => local(p).split('/').pop().replace(/\.[^.]+$/, '');
 // version web générée par scripts/optimize_media.py ; si elle n'existe pas encore, on retombe sur l'original
@@ -102,12 +105,38 @@ async function getJSON(url) {
   if (!r.ok) throw new Error(url + ' ' + r.status);
   return r.json();
 }
-function toImages(projects) {
+const slugify = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// ancien format (orientation seule) toléré : portrait = L_P (+ S_P, M_P), paysage = L_L (+ M_L)
+function sizesOf(im) {
+  const vid = isVideo(im.image);
+  let size = SIZE_KEYS.includes(im.size) ? im.size : (im.orientation === 'paysage' ? 'L_L' : 'L_P');
+  let more = Array.isArray(im.sizes) ? im.sizes : (typeof im.sizes === 'string' && im.sizes ? [im.sizes] : null);
+  if (!more) more = im.orientation === 'paysage' ? ['M_L'] : (vid ? ['S_P'] : ['S_P', 'M_P']);
+  const allowed = [...new Set([size, ...more.filter(k => SIZE_KEYS.includes(k))])];
+  return { size, allowed, ratio: SIZE_RATIO[size] };
+}
+let PROJECTS = [];
+function toImages(content) {
   const list = [];
-  (projects.projects || []).filter(p => p.visible !== false).forEach(p => (p.images || []).forEach((im, k) => {
+  PROJECTS = [];
+  (content.projects || []).filter(p => p.visible !== false).forEach(p => {
+    const proj = {
+      title: p.title || '', slug: slugify(p.title), description: (p.description || '').trim(),
+      credits: (p.credits || []).filter(c => c && c.role).map(c => ({ role: c.role, names: (Array.isArray(c.names) ? c.names : [c.names]).filter(Boolean) })),
+      images: [],
+    };
+    (p.images || []).forEach((im, k) => {
+      if (!im || !im.image) return;
+      const it = { id: `${p.title}-${k}`, title: (im.title && im.title.trim()) || p.title, src: im.image, ...sizesOf(im) };
+      if (im.in_project !== false) { it.project = proj; proj.images.push(it); }
+      list.push(it);
+    });
+    if (proj.images.length) { proj.index = PROJECTS.length; PROJECTS.push(proj); }
+  });
+  (content.fillers || []).forEach((im, k) => {
     if (!im || !im.image) return;
-    list.push({ id: `${p.title}-${k}`, title: (im.title && im.title.trim()) || p.title, src: im.image, ratio: im.orientation === 'paysage' ? 1.5 : 0.75 });
-  }));
+    list.push({ id: `filler-${k}`, title: (im.title || '').trim(), src: im.image, ...sizesOf(im) });
+  });
   return list;
 }
 function renderInfo(infos) {

@@ -112,18 +112,81 @@ a:focus-visible, button:focus-visible { outline: none; text-decoration: underlin
 .stage .media > * { pointer-events: none; }   /* le clic vise toujours le cadre, même si l'image change pendant la pression */
 body[data-view="carousel"] .stage,
 body[data-view="to-carousel"] .stage,
-body[data-view="to-flicker"] .stage { visibility: hidden; }
+body[data-view="to-flicker"] .stage,
+body[data-view$="project"] .stage { visibility: hidden; }
 
 /* Vue 02 */
 .track-wrap { position: fixed; inset: 0; visibility: hidden; touch-action: none; }   /* le glissé au doigt pilote le carrousel */
 body[data-view="carousel"] .track-wrap,
 body[data-view="to-carousel"] .track-wrap,
-body[data-view="to-flicker"] .track-wrap { visibility: visible; }
+body[data-view="to-flicker"] .track-wrap,
+body[data-view$="project"] .track-wrap { visibility: visible; }
 .track { position: absolute; left: 0; top: 0; height: 0; }
-.track .media { top: 0; cursor: pointer; translate: 0 0; transition: translate 250ms var(--soft); }
+.track .card { position: absolute; top: 0; cursor: pointer; will-change: transform; }
+.card > .media { left: 0; top: 0; width: 100%; height: 100%; translate: 0 0; transition: translate 250ms var(--soft); }
 /* vue 02 : l'image survolée se soulève légèrement (le titre suit l'image survolée) */
-.track .media.lift { translate: 0 -8px; }
+.card.lift > .media { translate: 0 -8px; }
+/* … et, pour une image de projet, dévoile deux pages derrière elle, comme la tranche d'un dépliant :
+   même forme que la couverture, 4 puis 8 px plus étroites, qui dépassent de 5 et 9 px en bas */
+.card .page {
+  position: absolute; inset: 0; border-radius: var(--radius); overflow: hidden; background: var(--placeholder);
+  transform-origin: 50% 100%; opacity: 0; translate: 0 0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  transition: translate 250ms var(--soft), opacity 250ms var(--soft);
+}
+.card .page img, .card .page video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .p1 { scale: var(--s1, 0.99); }
+.card .p2 { scale: var(--s2, 0.98); }
+.card.lift .p1 { opacity: 0.7; translate: 0 -3px; }
+.card.lift .p2 { opacity: 0.45; translate: 0 1px; }
 .media { will-change: transform; }
+
+/* ---------- Vue 03 : projet ---------- */
+#info { transition: opacity 250ms var(--cubic); }
+body[data-view$="project"] #info { opacity: 0; pointer-events: none; }
+.proj, .pfeed, .pnav { visibility: hidden; }
+body[data-view$="project"] .proj, body[data-view$="project"] .pfeed { visibility: visible; }
+.proj .ln { display: block; }
+.proj .toggle, .proj .pcount-a { opacity: 0; transition: opacity var(--ln-dur, 250ms) var(--cubic), transform 150ms var(--close); }
+.proj .toggle.on, .proj .pcount-a.on { opacity: 1; }
+.pcount-a { margin-top: 16px; }
+
+.pfeed { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.pfeed .layer { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
+.pfeed .media { z-index: 0; }
+.pfeed .media:first-child { z-index: 1; }
+
+/* haut à droite : « × » ; à sa gauche, le compteur (variante b) puis « Next » à la fin du projet */
+.pnav {
+  position: fixed; z-index: 10; top: 33px; right: 28px;
+  display: flex; align-items: flex-start; gap: 16px;
+  opacity: 0; transition: opacity 250ms var(--cubic);
+}
+body[data-view="project"] .pnav { visibility: visible; opacity: 1; }
+.pnav button { background: none; border: 0; font: inherit; line-height: 1.2; cursor: pointer; padding: 8px; margin: -8px; }
+.pnav p, .pnav button { text-box: trim-both cap alphabetic; }
+.pnav .slot { position: relative; display: grid; justify-items: end; }
+.pnav .slot > * { grid-area: 1 / 1; transition: opacity 250ms var(--cubic), color 250ms var(--soft); white-space: nowrap; }
+.pcount { pointer-events: none; }
+.pnext { opacity: 0; pointer-events: none; color: var(--grey); }
+body.pend .pnext { opacity: 1; pointer-events: auto; }
+html[data-ind="b"] body.pend .pcount, body.pswap .pcount { opacity: 0; }
+html[data-ind="a"] .pcount { display: none; }
+.pclose { color: var(--anthracite); transition: transform 150ms var(--close); }
+.pclose:active, .pnext:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) { .pnext:hover { color: var(--anthracite); } }
+
+/* aperçu du projet suivant : monte en bas de l'écran, se soulève au survol sans atteindre le © */
+.peek {
+  position: fixed; z-index: 6; top: 100%; cursor: pointer;
+  translate: 0 2px; visibility: hidden;
+  transition: translate var(--desc-dur, 500ms) var(--desc-ease, ease), visibility 0s linear var(--desc-dur, 500ms);
+}
+.peek::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px; }   /* zone de survol plus confortable */
+.peek .media { left: 0; top: 0; width: 100%; height: 100%; transition: translate 250ms var(--soft); }
+body[data-view="project"] .peek.on { translate: 0 -16px; visibility: visible; transition: translate var(--desc-dur, 500ms) var(--desc-ease, ease), visibility 0s; }
+.peek.instant-off { transition: none !important; }
+@media (hover: hover) and (pointer: fine) { .peek.on:hover .media { translate: 0 -8px; } }
 
 /* ---------- Footer ---------- */
 .foot {
