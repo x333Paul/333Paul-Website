@@ -38,6 +38,12 @@
     document.documentElement.classList.toggle("m", matchMedia("(max-width: 768px)").matches);
     // la description est déjà ouverte avant le chargement : seule sa fermeture s'anime ensuite
     document.documentElement.classList.add("instant");
+    // police prête (ou 3 s au plus) : les textes s'affichent d'un coup, directement en ITC Avant Garde Medium
+    (function () {
+      var r = document.documentElement, done = function () { r.classList.add("fonts"); };
+      if (document.fonts && document.fonts.load) document.fonts.load('500 11px "AvantGarde"').then(done, done); else done();
+      setTimeout(done, 3000);
+    })();
     // clic avant que le site soit prêt : retenu (la description se repliera dès que possible)
     addEventListener("click", function () { window.__earlyClick = true; }, { once: true });
   </script>

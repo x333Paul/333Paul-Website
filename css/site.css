@@ -4,7 +4,7 @@
   font-family: "AvantGarde";
   src: url("../Assets/ITC-AvantGarde.woff2") format("woff2"), url("../Assets/ITC-AvantGarde.woff") format("woff");
   font-weight: 500;
-  font-display: swap;
+  font-display: block;   /* jamais de texte dans une police de secours : on attend la vraie (18 Ko, préchargée) */
 }
 
 :root {
@@ -20,6 +20,8 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* textes masqués tant que la police n'est pas prête (au plus 3 s, voir index.html) */
+html:not(.fonts) .info, html:not(.fonts) .foot { visibility: hidden; }
 html, body { height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone à l'horizontale : pas de texte grossi automatiquement */
 body {
