@@ -128,7 +128,7 @@ function makeCard(data, sizeKey) {
   c.className = 'card' + (data.project ? ' openable' : '');
   c.style.width = s.w + 'px'; c.style.height = s.h + 'px';
   if (data.project) {   // dépliant : deux pages derrière la couverture, remplies au premier survol
-    c.style.setProperty('--s1', ((s.w - 4) / s.w).toFixed(4));
+    c.style.setProperty('--s1', ((s.w - 16) / s.w).toFixed(4));
     const p = document.createElement('div'); p.className = 'page p1'; c.appendChild(p);
   }
   const m = document.createElement('div'); m.className = 'media';
@@ -748,7 +748,17 @@ addEventListener('pointerup', endDrag);
 addEventListener('pointercancel', endDrag);
 
 /* ---------- Intro ---------- */
-let introTimer = setTimeout(() => setOpen(false), MOTION.introMs);
+// La description reste ouverte au moins introMs depuis l'arrivée sur la page, et jusqu'à ce que la
+// première image soit affichée derrière (au plus 4 s) ; puis elle se replie seule et le flickering démarre.
+// Un clic avant que le site soit prêt est retenu : la description se replie dès que possible.
+let introTimer = 0;
+(async () => {
+  const t0 = performance.now();
+  await loaded(NODES[fi], Math.max(0, 4000 - t0));
+  // (au moins 400 ms avec l'image visible derrière avant le repli)
+  const wait = window.__earlyClick ? 0 : Math.max(MOTION.introMs - performance.now(), 400);
+  introTimer = setTimeout(() => { if (descOpen() && view() === 'flicker') setOpen(false); }, Math.max(0, wait));
+})();
 toggleBtn.addEventListener('click', e => { clearTimeout(introTimer); setOpen(!descOpen()); });
 /* ---------- Démarrage ---------- */
 showFlicker(fi);
