@@ -156,6 +156,8 @@ function renderInfo(infos) {
     infos.clients.map(cl => link(cl.url, `· ${esc(cl.name)}`, 'ln')).join('')}</p></div>`);
   const inner = document.querySelector('#more .more-inner');
   if (inner && groups.length) inner.innerHTML = groups.join('');
+  // description déjà ouverte à l'arrivée (posée dans le HTML) : les nouvelles lignes arrivent visibles
+  if (document.getElementById('info').dataset.open === 'true') document.querySelectorAll('#info .ln').forEach(l => l.classList.add('on'));
 }
 
 /* ---------- Email : copie, avec le même fondu que la description ---------- */

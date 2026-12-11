@@ -649,13 +649,16 @@ async function goNext() {
   const nv = buildFeed(np, np.images.slice()); nv.from = null;
   seedFrom(nv.els[0], peek.querySelector('.media'));
   const dy = peekTop - nv.L.ys[0];
+  // l'ancienne dernière image est chassée hors de l'écran par le haut, quel que soit le ratio de la nouvelle
+  const li = old.L.ts.length - 1, oldBottom = old.L.ys[li] + old.L.hs[li] - old.s;
+  const dyOld = Math.max(dy, oldBottom + 24);
   nv.layer.style.transform = `translate3d(0, ${dy}px, 0)`;
   peek.classList.add('instant-off'); peek.classList.remove('on'); peek.style.visibility = 'hidden';
   body.classList.remove('pend'); body.classList.add('pswap'); pnext.tabIndex = -1;
   history.replaceState({ p: np.slug }, '', '#' + np.slug);
   const out = panelLines(false, { all: true });
   const anim = springRun(P.gatherK, P.gatherC, k => {
-    old.layer.style.transform = `translate3d(0, ${-old.s - dy * k}px, 0)`;
+    old.layer.style.transform = `translate3d(0, ${-old.s - dyOld * k}px, 0)`;
     nv.layer.style.transform = `translate3d(0, ${dy * (1 - k)}px, 0)`;
   });
   await out;
