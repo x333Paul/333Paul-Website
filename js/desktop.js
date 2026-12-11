@@ -129,8 +129,7 @@ function makeCard(data, sizeKey) {
   c.style.width = s.w + 'px'; c.style.height = s.h + 'px';
   if (data.project) {   // dépliant : deux pages derrière la couverture, remplies au premier survol
     c.style.setProperty('--s1', ((s.w - 4) / s.w).toFixed(4));
-    c.style.setProperty('--s2', ((s.w - 8) / s.w).toFixed(4));
-    for (const k of ['p2', 'p1']) { const p = document.createElement('div'); p.className = 'page ' + k; c.appendChild(p); }
+    const p = document.createElement('div'); p.className = 'page p1'; c.appendChild(p);
   }
   const m = document.createElement('div'); m.className = 'media';
   m.appendChild(mediaNode(data, s.w, { lazy: true })); c.appendChild(m);
@@ -198,12 +197,12 @@ function updateHover() {
   const cur = hovered || items[gi];
   pname.textContent = cur ? cur.data.title : '';
 }
-// pages du dépliant = les deux images qui suivent dans la vue projet
+// page du dépliant = l'image qui suit dans la vue projet
 function fillPages(it) {
   if (!it.data.project || it.el._filled) return;
   it.el._filled = true;
   const order = projectOrder(it.data), pages = it.el.querySelectorAll('.page');
-  [order[2], order[1]].forEach((im, j) => { if (im && pages[j]) pages[j].appendChild(mediaNode(im, it.w)); else if (pages[j]) pages[j].remove(); });
+  if (order[1]) pages[0].appendChild(mediaNode(order[1], it.w)); else pages[0].remove();
 }
 function nearestAt(cx) {
   let lo = 0, hi = items.length - 1;
@@ -266,7 +265,7 @@ function nearestAhead(v) {
 let busy = false;
 function rankedItems(center) {
   // voisines visibles une fois rapprochées (+1 de marge de chaque côté)
-  const out = [], p = posFor(center);
+  const out = [], p = pos;   // positions actuelles (vue 01 → 02 : pos est déjà calé sur center)
   for (const dir of [-1, 1]) {
     for (let r = 1; r < N; r++) {
       const it = items[center + dir * r]; if (!it) break;
@@ -333,9 +332,6 @@ const PV = {
   endDelay: 2500,               // à la dernière image : « Next » + aperçu après ce délai sans geste
   pageDim: [0.7, 0.45],         // (CSS) opacité des pages du dépliant
 };
-// indicateur de scroll : ?ind=a (à la place du − / +, panneau toujours ouvert) ou ?ind=b (en haut à droite, défaut)
-const IND = (new URLSearchParams(location.search).get('ind') || 'b').toLowerCase() === 'a' ? 'a' : 'b';
-document.documentElement.dataset.ind = IND;
 
 function projectOrder(data) {
   const imgs = data.project.images, first = imgs.find(im => im.id === data.id) || imgs[0];
@@ -367,9 +363,7 @@ function buildPanel(project, n) {
   const hasMore = !!more;
   proj.innerHTML = `<p class="t-main ln ptitle">${e(project.title)}</p>`
     + `<div class="more" id="pmore"><div class="more-inner">${more}</div></div>`
-    + (IND === 'a'
-      ? `<p class="t-sub pcount-a" id="pcountA">1/${n}</p>`
-      : (hasMore ? `<button class="toggle t-main" id="ptoggle" aria-expanded="true" aria-controls="pmore" aria-label="Project details"><span class="sym">−</span></button>` : ''));
+    + (hasMore ? `<button class="toggle t-main" id="ptoggle" aria-expanded="true" aria-controls="pmore" aria-label="Project details"><span class="sym">−</span></button>` : '');
   proj.dataset.open = 'true';
   const t = $('ptoggle');
   if (t) t.addEventListener('click', e => { e.stopPropagation(); setPanelOpen(proj.dataset.open !== 'true'); });
@@ -378,7 +372,7 @@ let pLnTimers = [];
 function panelLines(on, { all = false } = {}) {
   pLnTimers.forEach(clearTimeout); pLnTimers = [];
   const lines = [...proj.querySelectorAll(all || on ? '.ln' : '.more .ln')];
-  const extra = [...proj.querySelectorAll('.pcount-a, .toggle')];
+  const extra = [...proj.querySelectorAll('.toggle')];
   return new Promise(res => {
     if (on) {
       lines.forEach((l, i) => pLnTimers.push(setTimeout(() => l.classList.add('on'), reduce ? 0 : i * MOTION.lnStep)));
@@ -438,7 +432,7 @@ function renderFeed() {
   ts.forEach((t, i) => { if (Math.abs(t - pv.s) < Math.abs(ts[best] - pv.s)) best = i; });
   if (best !== pv.idx) { pv.idx = best; if (best !== ts.length - 1) hideEnd(); }
   const txt = `${pv.idx + 1}/${ts.length}`;
-  pcount.textContent = txt; const a = $('pcountA'); if (a) a.textContent = txt;
+  pcount.textContent = txt;
 }
 
 /* Feed : aimant (mêmes valeurs que le carrousel : scroll libre, ressort 300/34 à la fin) */
@@ -453,9 +447,11 @@ function feedSnapTo(i, v0 = 0) {
     const step = now => {
       const dt = Math.min(0.032, (now - fsnap.last) / 1000); fsnap.last = now;
       if (reduce) return done();
+      const sMax = pv.L.ts[pv.L.ts.length - 1];
       for (let s = 0; s < 4; s++) {
         const a = -P.snapK * (pv.s - fsnap.target) - P.snapC * pv.v;
         pv.v += a * dt / 4; pv.s += pv.v * dt / 4;
+        if (pv.s < 0 || pv.s > sMax) { pv.s = Math.max(0, Math.min(sMax, pv.s)); pv.v = 0; }   // jamais au-delà des bords
       }
       renderFeed();
       if (Math.abs(pv.s - fsnap.target) < 0.3 && Math.abs(pv.v) < 5) return done();
@@ -521,9 +517,7 @@ addEventListener('wheel', e => {
     fPeak = 0; fCaptured = true; feedSnapTo(feedAhead(-fWheelV), fWheelV); return;
   }
   feedStop();
-  // au-delà des bords : résistance (le ressort ramène)
-  const over = pv.s < 0 ? -pv.s : pv.s > sMax ? pv.s - sMax : 0;
-  pv.s += d * (over > 0 && Math.sign(d) === Math.sign(pv.s - (pv.s < 0 ? 0 : sMax)) ? 0.25 : 1);
+  pv.s = Math.max(0, Math.min(sMax, pv.s + d));   // bloqué aux bords : rien ne bouge au-dessus de la 1re image
   renderFeed();
   fIdle = setTimeout(() => { fPeak = 0; feedSnapTo(feedAhead(-fWheelV), fWheelV); fWheelV = 0; }, P.idleMs);
 }, { passive: false });
@@ -532,6 +526,7 @@ addEventListener('wheel', e => {
 function springRun(k, c, fn, { instant = false } = {}) {
   return new Promise(res => {
     const sp = springSampler(k, c), t0 = performance.now();
+    fn(0);
     const frame = now => {
       const t = reduce || instant ? sp.dur : now - t0;
       fn(sp.at(t));
@@ -541,37 +536,40 @@ function springRun(k, c, fn, { instant = false } = {}) {
   });
 }
 const lerp = (a, b, k) => a + (b - a) * k;
-// voisines visibles du carrousel : elles sortent sur les côtés (k = 1 : hors écran)
-function neighbours(center) {
-  const out = [], cx = items[center].x + items[center].w / 2;
-  items.forEach((it, i) => {
-    if (i === center) return;
-    const l = it.x + pos; if (l + it.w < -innerWidth * 0.5 || l > innerWidth * 1.5) return;
-    out.push({ it, dir: it.x + it.w / 2 < cx ? -1 : 1 });
-  });
-  return out;
-}
 function cardRect(it, lifted) {
   return { x: it.x + pos, y: topLine() - (lifted ? 8 : 0), w: it.w, h: it.h };
 }
-async function animateOpenClose(card, dir, { instant = false } = {}) {
-  // dir = +1 : vue 02 → 03 ; -1 : 03 → 02
-  const L = pv.L, el0 = pv.els[0], from = cardRect(card, dir > 0 && card.el.classList.contains('lift'));
-  const to = { x: L.left, y: L.ys[0], w: L.W, h: L.hs[0] };
-  const nb = neighbours(items.indexOf(card)), away = innerWidth;
-  const rest = pv.els.slice(1);
+// Couverture déjà chargée : on la reprend telle quelle (pas de clignotement pendant le zoom),
+// puis la version à la bonne taille la remplace dès qu'elle est prête.
+function seedFrom(target, srcMedia) {
+  const n = srcMedia && srcMedia.querySelector('img');
+  const hi = target.firstChild;
+  if (!n || !mediaReady(n) || !hi || hi.tagName !== 'IMG') return;
+  const tmp = new Image(); tmp.src = n.currentSrc || n.src; tmp.alt = n.alt; tmp.draggable = false;
+  target.replaceChild(tmp, hi);
+  (hi.decode ? hi.decode() : Promise.reject()).then(() => { if (tmp.parentNode === target) target.replaceChild(hi, tmp); }).catch(() => {
+    hi.addEventListener('load', () => { if (tmp.parentNode === target) target.replaceChild(hi, tmp); }, { once: true });
+  });
+}
+// Vue 02 ⇄ 03 : l'image grandit (ou rapetisse) seule ; les voisines s'écartent exactement comme
+// pour le retour à la vue 01 (même ressort 445/40, juste hors écran) ; le reste du feed n'est pas animé.
+async function animateOpenClose(card, dir, { instant = false, idx = 0 } = {}) {
+  const L = pv.L, el = pv.els[idx], off = pv.s;
+  const cr = cardRect(card, dir > 0 && card.el.classList.contains('lift'));
+  const from = { x: cr.x, y: cr.y + off, w: cr.w, h: cr.h };        // dans le repère du feed
+  const to = { x: L.left, y: L.ys[idx], w: L.W, h: L.hs[idx] };
+  const nb = rankedItems(items.indexOf(card));
+  const spread = (innerWidth / 2 - card.w / 2) * P.spreadMul - GAP;
+  const others = pv.els.filter(d => d !== el);
+  others.forEach(d => d.style.visibility = 'hidden');
+  el.style.zIndex = 2;
   await springRun(P.gatherK, P.gatherC, x => {
     const k = dir > 0 ? x : 1 - x;
-    Object.assign(el0.style, { left: lerp(from.x, to.x, k) + 'px', top: lerp(from.y, to.y, k) + 'px', width: lerp(from.w, to.w, k) + 'px', height: lerp(from.h, to.h, k) + 'px' });
-    // le reste du feed se déplie depuis l'arrière de la couverture
-    rest.forEach((d, j) => {
-      const i = j + 1;
-      d.style.top = lerp(lerp(from.y, to.y, k) + 8 * Math.min(i, 2), L.ys[i], Math.max(0, k)) + 'px';
-      d.style.opacity = Math.min(1, Math.max(0, k * 1.5));
-    });
-    nb.forEach(({ it, dir: s }) => it.el.style.transform = `translate3d(${s * away * k}px,0,0)`);
+    Object.assign(el.style, { left: lerp(from.x, to.x, k) + 'px', top: lerp(from.y, to.y, k) + 'px', width: lerp(from.w, to.w, k) + 'px', height: lerp(from.h, to.h, k) + 'px' });
+    nb.forEach(({ it, s }) => it.el.style.transform = `translate3d(${s * spread * Math.max(0, k)}px,0,0)`);
   }, { instant });
-  rest.forEach(d => d.style.opacity = '');
+  el.style.zIndex = '';
+  if (dir > 0) others.forEach(d => d.style.visibility = '');
 }
 async function openProject(card, { instant = false } = {}) {
   if (pvBusy || pv || !card.data.project) return;
@@ -579,6 +577,7 @@ async function openProject(card, { instant = false } = {}) {
   stopSnap(); clearTimeout(wheelTimer);
   const project = card.data.project, order = projectOrder(card.data);
   pv = buildFeed(project, order); pv.from = card;
+  seedFrom(pv.els[0], card.el.querySelector(':scope > .media'));
   buildPanel(project, order.length); renderFeed();
   setView('to-project');
   card.el.style.visibility = 'hidden';
@@ -590,25 +589,32 @@ async function openProject(card, { instant = false } = {}) {
   setView('project'); pvBusy = false; settled();
   setPeek(false);   // l'aperçu du projet suivant se charge déjà, caché
 }
+const loaded = (n, ms) => !n || mediaReady(n) ? Promise.resolve() : Promise.race([
+  new Promise(r => { n.addEventListener('load', r, { once: true }); n.addEventListener('loadeddata', r, { once: true }); n.addEventListener('error', r, { once: true }); }),
+  new Promise(r => setTimeout(r, ms)),
+]);
+// Fermer : l'image affichée retourne à sa place dans le carrousel (pas forcément celle d'où l'on vient)
 async function closeProject() {
   if (pvBusy || !pv) return;
   pvBusy = true; feedStop(); hideEnd();
-  if (pv.s > 1 || pv.s < -1) await feedSnapTo(0);
-  // carte de retour : celle d'où l'on vient, ou (après « Next ») la même image dans le carrousel, au plus près
+  const idx = pv.idx, id = pv.order[idx].id;
   let card = pv.from;
-  if (!card || card.data.id !== pv.order[0].id) {
-    const k = SEQ.findIndex(it => it.id === pv.order[0].id);
-    const lap = items[gi] ? items[gi].lap : 0;
-    let idx = itemAt(lap, k);
-    card = items[idx];
+  if (!card || card.data.id !== id) {
+    const k = SEQ.findIndex(it => it.id === id), lap = items[gi] ? items[gi].lap : 0;
+    // la même image la plus proche de là où l'on était dans le carrousel
+    const cands = [lap - 1, lap, lap + 1].map(L => itemAt(L, k));
+    const ref = items.indexOf(pv.from || items[gi]);
+    const ci = cands.reduce((a, b) => Math.abs(b - ref) < Math.abs(a - ref) ? b : a);
+    card = items[ci];
+    if (pv.from) pv.from.el.style.visibility = '';
     items.forEach(it => it.el.style.transform = '');
-    pos = posFor(idx); render();
-    neighbours(idx).forEach(({ it, dir }) => it.el.style.transform = `translate3d(${dir * innerWidth}px,0,0)`);
+    pos = posFor(items.indexOf(card)); render();
     card.el.style.visibility = 'hidden';
   }
   setView('from-project');
   panelLines(false, { all: true });
-  await animateOpenClose(card, -1);
+  await animateOpenClose(card, -1, { idx });
+  await loaded(card.el.querySelector(':scope > .media > img, :scope > .media > video'), 800);
   items.forEach(it => it.el.style.transform = '');
   card.el.style.visibility = '';
   pv.layer.remove(); pv = null; peek.classList.remove('on');
@@ -631,6 +637,7 @@ async function goNext() {
   const old = pv, H = innerHeight;
   const peekTop = H - PV.peek;
   const nv = buildFeed(np, np.images.slice()); nv.from = null;
+  seedFrom(nv.els[0], peek.querySelector('.media'));
   const dy = peekTop - nv.L.ys[0];
   nv.layer.style.transform = `translate3d(0, ${dy}px, 0)`;
   peek.classList.add('instant-off'); peek.classList.remove('on'); peek.style.visibility = 'hidden';

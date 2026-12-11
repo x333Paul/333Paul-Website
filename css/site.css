@@ -126,19 +126,17 @@ body[data-view$="project"] .track-wrap { visibility: visible; }
 .card > .media { left: 0; top: 0; width: 100%; height: 100%; translate: 0 0; transition: translate 250ms var(--soft); }
 /* vue 02 : l'image survolée se soulève légèrement (le titre suit l'image survolée) */
 .card.lift > .media { translate: 0 -8px; }
-/* … et, pour une image de projet, dévoile deux pages derrière elle, comme la tranche d'un dépliant :
-   même forme que la couverture, 4 puis 8 px plus étroites, qui dépassent de 5 et 9 px en bas */
+/* … et, pour une image de projet, dévoile la page suivante derrière elle, comme la tranche d'un dépliant :
+   même forme que la couverture, 4 px plus étroite, qui dépasse de 5 px en bas, sous un léger voile */
 .card .page {
   position: absolute; inset: 0; border-radius: var(--radius); overflow: hidden; background: var(--placeholder);
-  transform-origin: 50% 100%; opacity: 0; translate: 0 0;
+  transform-origin: 50% 100%; opacity: 0; translate: 0 0; scale: var(--s1, 0.99);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
   transition: translate 250ms var(--soft), opacity 250ms var(--soft);
 }
 .card .page img, .card .page video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.card .p1 { scale: var(--s1, 0.99); }
-.card .p2 { scale: var(--s2, 0.98); }
-.card.lift .p1 { opacity: 0.7; translate: 0 -3px; }
-.card.lift .p2 { opacity: 0.45; translate: 0 1px; }
+.card .page::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--veil, 0.3); }
+.card.lift .page { opacity: 1; translate: 0 -3px; }
 .media { will-change: transform; }
 
 /* ---------- Vue 03 : projet ---------- */
@@ -147,9 +145,8 @@ body[data-view$="project"] #info { opacity: 0; pointer-events: none; }
 .proj, .pfeed, .pnav { visibility: hidden; }
 body[data-view$="project"] .proj, body[data-view$="project"] .pfeed { visibility: visible; }
 .proj .ln { display: block; }
-.proj .toggle, .proj .pcount-a { opacity: 0; transition: opacity var(--ln-dur, 250ms) var(--cubic), transform 150ms var(--close); }
-.proj .toggle.on, .proj .pcount-a.on { opacity: 1; }
-.pcount-a { margin-top: 16px; }
+.proj .toggle { opacity: 0; transition: opacity var(--ln-dur, 250ms) var(--cubic), transform 150ms var(--close); }
+.proj .toggle.on { opacity: 1; }
 
 .pfeed { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
 .pfeed .layer { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
@@ -170,8 +167,7 @@ body[data-view="project"] .pnav { visibility: visible; opacity: 1; }
 .pcount { pointer-events: none; }
 .pnext { opacity: 0; pointer-events: none; color: var(--grey); }
 body.pend .pnext { opacity: 1; pointer-events: auto; }
-html[data-ind="b"] body.pend .pcount, body.pswap .pcount { opacity: 0; }
-html[data-ind="a"] .pcount { display: none; }
+body.pend .pcount, body.pswap .pcount { opacity: 0; }
 .pclose { color: var(--anthracite); transition: transform 150ms var(--close); }
 .pclose:active, .pnext:active { transform: scale(0.96); }
 @media (hover: hover) and (pointer: fine) { .pnext:hover { color: var(--anthracite); } }
