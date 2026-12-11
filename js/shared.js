@@ -122,13 +122,17 @@ function toImages(content) {
   (content.projects || []).filter(p => p.visible !== false).forEach(p => {
     const proj = {
       title: p.title || '', slug: slugify(p.title), description: (p.description || '').trim(),
-      credits: (p.credits || []).filter(c => c && c.role).map(c => ({ role: c.role, names: (Array.isArray(c.names) ? c.names : [c.names]).filter(Boolean) })),
+      // crédits : noms avec lien facultatif (l'ancien format, simple texte, reste lu)
+      credits: (p.credits || []).filter(c => c && c.role).map(c => ({ role: c.role,
+        names: (Array.isArray(c.names) ? c.names : [c.names]).filter(Boolean)
+          .map(n => typeof n === 'string' ? { name: n, url: '' } : { name: n.name || '', url: (n.url || '').trim() }).filter(n => n.name) })),
       images: [],
     };
     (p.images || []).forEach((im, k) => {
       if (!im || !im.image) return;
       const it = { id: `${p.title}-${k}`, title: (im.title && im.title.trim()) || p.title, src: im.image, ...sizesOf(im) };
-      if (im.in_project !== false) { it.project = proj; proj.images.push(it); }
+      // « Vue projet » décochée sur le projet : ses images sont des fillers (pas cliquables)
+      if (p.project_view !== false && im.in_project !== false) { it.project = proj; proj.images.push(it); }
       list.push(it);
     });
     if (proj.images.length) { proj.index = PROJECTS.length; PROJECTS.push(proj); }

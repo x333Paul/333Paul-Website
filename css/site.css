@@ -40,7 +40,7 @@ a { color: inherit; text-decoration: none; }
 .t-light { color: var(--grey); }   /* deux teintes de texte seulement : #333 et #999 */
 
 @media (hover: hover) and (pointer: fine) {
-  .info a { transition: color 250ms var(--soft); }
+  .info a { transition: color 250ms var(--soft), opacity var(--ln-dur, 250ms) var(--cubic); }
   .info a:hover { color: var(--anthracite); }
 }
 

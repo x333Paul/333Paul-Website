@@ -362,7 +362,9 @@ function buildPanel(project, n) {
   let more = '';
   if (project.description) more += `<div class="group"><p class="t-main ln">${e(project.description).replace(/\n/g, '<br>')}</p></div>`;
   project.credits.forEach(c => {
-    more += `<div class="group"><p class="t-main ln">${e(c.role)}</p><p class="t-sub">${c.names.map(nm => `<span class="ln">· ${e(nm)}</span>`).join('')}</p></div>`;
+    more += `<div class="group"><p class="t-main ln">${e(c.role)}</p><p class="t-sub">${c.names.map(nm => nm.url
+      ? `<a class="ln" href="${e(nm.url)}" target="_blank" rel="noopener">· ${e(nm.name)}</a>`
+      : `<span class="ln">· ${e(nm.name)}</span>`).join('')}</p></div>`;
   });
   const hasMore = !!more;
   proj.innerHTML = `<p class="t-main ln ptitle">${e(project.title)}</p>`

@@ -3,6 +3,7 @@
     {
       "title": "Strada",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [],
       "images": [
@@ -13,8 +14,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Strada Website",
@@ -23,8 +23,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Strada Logo",
@@ -32,14 +31,14 @@
           "size": "L_L",
           "sizes": [
             "M_L"
-          ],
-          "in_project": true
+          ]
         }
       ]
     },
     {
       "title": "Curatr",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [],
       "images": [
@@ -50,8 +49,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Curatr Label",
@@ -60,8 +58,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Curatr Website",
@@ -69,8 +66,7 @@
           "size": "L_L",
           "sizes": [
             "M_L"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Curatr Website",
@@ -78,14 +74,14 @@
           "size": "L_L",
           "sizes": [
             "M_L"
-          ],
-          "in_project": true
+          ]
         }
       ]
     },
     {
       "title": "333",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [],
       "images": [
@@ -96,8 +92,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "333 Vision",
@@ -106,8 +101,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "333 Path",
@@ -116,14 +110,14 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         }
       ]
     },
     {
       "title": "Hyacinthe",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [],
       "images": [
@@ -133,8 +127,7 @@
           "size": "L_L",
           "sizes": [
             "M_L"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Hyacinthe",
@@ -142,8 +135,7 @@
           "size": "L_L",
           "sizes": [
             "M_L"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Hyacinthe Certificate",
@@ -152,8 +144,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Hyacinthe Certificate",
@@ -162,8 +153,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Hyacinthe Logotype",
@@ -172,8 +162,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Hyacinthe Logotype",
@@ -182,8 +171,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Hyacinthe Photography",
@@ -192,8 +180,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Hyacinthe Photography",
@@ -202,29 +189,44 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         }
       ]
     },
     {
       "title": "Feldman",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [
         {
           "role": "Lead by",
           "names": [
-            "Enzo Nicolas",
-            "Paul Guibert"
+            {
+              "name": "Enzo Nicolas",
+              "url": "https://www.enzonicolas.eu/"
+            },
+            {
+              "name": "Paul Guibert",
+              "url": ""
+            }
           ]
         },
         {
           "role": "Design team",
           "names": [
-            "Enzo Nicolas",
-            "Matteo Beda",
-            "Paul Guibert"
+            {
+              "name": "Enzo Nicolas",
+              "url": "https://www.enzonicolas.eu/"
+            },
+            {
+              "name": "Matteo Beda",
+              "url": ""
+            },
+            {
+              "name": "Paul Guibert",
+              "url": ""
+            }
           ]
         }
       ],
@@ -235,8 +237,7 @@
           "size": "L_L",
           "sizes": [
             "M_L"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman Logo",
@@ -245,8 +246,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman Logotype",
@@ -255,8 +255,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman Logotype",
@@ -265,8 +264,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman",
@@ -275,8 +273,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman",
@@ -285,8 +282,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman",
@@ -295,8 +291,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman Envelope",
@@ -305,8 +300,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman Temp",
@@ -315,8 +309,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Feldman Card",
@@ -325,14 +318,14 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         }
       ]
     },
     {
       "title": "Amsterdam",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [],
       "images": [
@@ -343,8 +336,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Amsterdam Book",
@@ -353,14 +345,14 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         }
       ]
     },
     {
       "title": "Exclusible",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [],
       "images": [
@@ -371,8 +363,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Exclusible Grid",
@@ -381,8 +372,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Exclusible",
@@ -391,8 +381,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Exclusible",
@@ -401,8 +390,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Exclusible Iconography",
@@ -411,8 +399,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Exclusible Server",
@@ -421,8 +408,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Exclusible Digital",
@@ -431,14 +417,14 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         }
       ]
     },
     {
       "title": "Heim+Viladrich",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [],
       "images": [
@@ -449,8 +435,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Heim+Viladrich",
@@ -459,8 +444,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Heim+Viladrich",
@@ -469,8 +453,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Heim+Viladrich",
@@ -479,8 +462,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Heim+Viladrich",
@@ -489,8 +471,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Heim+Viladrich",
@@ -499,8 +480,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Heim+Viladrich",
@@ -508,8 +488,7 @@
           "size": "L_P",
           "sizes": [
             "S_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Heim+Viladrich",
@@ -517,14 +496,14 @@
           "size": "L_P",
           "sizes": [
             "S_P"
-          ],
-          "in_project": true
+          ]
         }
       ]
     },
     {
       "title": "Fils Cara",
       "visible": true,
+      "project_view": true,
       "description": "",
       "credits": [],
       "images": [
@@ -535,8 +514,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Fils Cara Mayday",
@@ -545,8 +523,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Fils Cara Porco Dio",
@@ -555,8 +532,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Fils Cara La Boule Noire",
@@ -565,8 +541,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Fils Cara Mayday",
@@ -575,8 +550,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Fils Cara La Boule Noire",
@@ -585,8 +559,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Fils Cara",
@@ -595,8 +568,7 @@
           "sizes": [
             "S_P",
             "M_P"
-          ],
-          "in_project": true
+          ]
         },
         {
           "title": "Fils Cara Porco Dio",
@@ -604,8 +576,7 @@
           "size": "L_P",
           "sizes": [
             "S_P"
-          ],
-          "in_project": true
+          ]
         }
       ]
     }

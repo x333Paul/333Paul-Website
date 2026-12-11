@@ -34,6 +34,11 @@ content:
             label: Affiché sur le site
             type: boolean
             default: true
+          - name: project_view
+            label: Vue projet
+            description: "Décoché : les images du projet restent dans le flickering et le carrousel, mais ne sont pas cliquables (images « filler ») et le projet n'a pas de vue projet."
+            type: boolean
+            default: true
           - name: description
             label: Description
             description: Facultative. Vide = pas de description dans la vue projet. Un retour à la ligne ici = un retour à la ligne sur le site.
@@ -52,8 +57,19 @@ content:
                 required: true
               - name: names
                 label: Noms
-                type: string
-                list: true
+                type: object
+                list:
+                  collapsible:
+                    summary: "{name}"
+                fields:
+                  - name: name
+                    label: Nom
+                    type: string
+                    required: true
+                  - name: url
+                    label: Lien
+                    description: Facultatif (site, Instagram…). Vide = nom non cliquable.
+                    type: string
           - name: images
             label: Images
             type: object
@@ -108,11 +124,6 @@ content:
                       label: Paysage M (3:2)
                     - value: L_L
                       label: Paysage L (3:2)
-              - name: in_project
-                label: Dans la vue projet
-                description: "Décoché : image « filler », visible dans le flickering et le carrousel mais pas cliquable, et absente de la vue projet."
-                type: boolean
-                default: true
       - name: fillers
         label: Images libres
         description: "Images « filler » sans projet : visibles dans le flickering et le carrousel, pas cliquables."
