@@ -286,9 +286,17 @@ proj.addEventListener('click', e => {
 /* Feed du projet : carrousel HORIZONTAL (l'inverse du desktop, maquette RETRAVAIL MOBILE).
    Images pleine largeur (pad 8), calées en haut sous le titre, écart 2 comme le carrousel de la vue 02.
    Après la dernière image, la 1re image du projet suivant dépasse à droite : elle fait partie du carrousel. */
-function topLineP() { return Math.round(proj.getBoundingClientRect().top + 8 + MPV.below); }
+// ligne haute commune : une image 3:4 (la plus haute) est centrée entre le titre du projet et le © ;
+// les autres formats s'alignent sur ce même haut (maquette). Jamais sous le « + » du panneau.
+function topLineP(W) {
+  const t = proj.querySelector('.ptitle'), tg = proj.querySelector('.toggle'), f = document.querySelector('.foot');
+  const a = t ? t.getBoundingClientRect().bottom : proj.getBoundingClientRect().top + 20;
+  const b = f ? f.getBoundingClientRect().top : innerHeight - 24;
+  const h = Math.round(W * 4 / 3), min = tg ? tg.getBoundingClientRect().bottom : a + 16;
+  return Math.round(Math.max(min, a + (b - a - h) / 2));
+}
 function layoutFeed(order, withPeek) {
-  const W = Math.round(Math.min(innerWidth, 402 * 1.15) - MPV.pad * 2), top = topLineP();
+  const W = Math.round(Math.min(innerWidth, 402 * 1.15) - MPV.pad * 2), top = topLineP(W);
   const hs = order.map(im => Math.round(W / im.ratio));
   const xs = order.map((_, i) => MPV.pad + i * (W + MPV.gap));
   const ts = xs.map(x => x - MPV.pad);
