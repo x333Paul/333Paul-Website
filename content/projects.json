@@ -3,7 +3,7 @@
     {
       "title": "Strada",
       "visible": true,
-      "project_view": true,
+      "project_view": false,
       "images": [
         {
           "title": "Strada Signature",
@@ -36,7 +36,7 @@
     {
       "title": "Curatr",
       "visible": true,
-      "project_view": true,
+      "project_view": false,
       "images": [
         {
           "title": "Curatr Labels",
@@ -77,7 +77,7 @@
     {
       "title": "333",
       "visible": true,
-      "project_view": true,
+      "project_view": false,
       "images": [
         {
           "title": "333 Notice",
@@ -91,10 +91,10 @@
         {
           "title": "333 Vision",
           "image": "/Assets/009.jpg",
-          "size": "L_P",
+          "size": "M_P",
           "sizes": [
             "S_P",
-            "M_P"
+            "L_P"
           ]
         },
         {
@@ -112,6 +112,37 @@
       "title": "Hyacinthe",
       "visible": true,
       "project_view": true,
+      "credits": [
+        {
+          "role": "Led by",
+          "names": [
+            {
+              "name": "Enzo Nicolas",
+              "url": "https://www.enzonicolas.eu/"
+            },
+            {
+              "name": "Boris Feldman",
+              "url": "https://feldman.studio/"
+            }
+          ]
+        },
+        {
+          "role": "Design Team",
+          "names": [
+            {
+              "name": "Enzo Nicolas",
+              "url": "https://www.enzonicolas.eu/"
+            },
+            {
+              "name": "Matteo Beda",
+              "url": "https://matteobeda.com/"
+            },
+            {
+              "name": "Paul"
+            }
+          ]
+        }
+      ],
       "images": [
         {
           "title": "Hyacinthe",
@@ -186,12 +217,12 @@
       ]
     },
     {
-      "title": "Feldman Identity",
+      "title": "Feldman",
       "visible": true,
       "project_view": true,
       "credits": [
         {
-          "role": "Lead by",
+          "role": "Led by",
           "names": [
             {
               "name": "Enzo Nicolas",
@@ -312,10 +343,10 @@
     {
       "title": "Amsterdam",
       "visible": true,
-      "project_view": true,
+      "project_view": false,
       "images": [
         {
-          "title": "Amsterdam Index",
+          "title": "Index",
           "image": "/Assets/011.jpg",
           "size": "L_P",
           "sizes": [
@@ -328,8 +359,7 @@
           "image": "/Assets/012.jpg",
           "size": "L_P",
           "sizes": [
-            "S_P",
-            "M_P"
+            "S_P"
           ]
         }
       ]
@@ -338,6 +368,32 @@
       "title": "Exclusible",
       "visible": true,
       "project_view": true,
+      "credits": [
+        {
+          "role": "Led by",
+          "names": [
+            {
+              "name": "Boris Feldman",
+              "url": "https://feldman.studio/"
+            }
+          ]
+        },
+        {
+          "role": "Design Team",
+          "names": [
+            {
+              "name": "Boris Van De Walle",
+              "url": "https://www.instagram.com/jerseyjerseyjerseyjersey/"
+            },
+            {
+              "name": "Doriane Azzouz"
+            },
+            {
+              "name": "Paul"
+            }
+          ]
+        }
+      ],
       "images": [
         {
           "title": "Exclusible Monogram",
