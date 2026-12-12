@@ -8,7 +8,9 @@ const BASE_SIZES = {
 };
 // écrans bas (petit portable, téléphone à l'horizontale) : tout réduit d'un même facteur pour laisser
 // la place à la description et au © ; au-delà de ~664 px de haut, tailles Figma exactes
-const fitK = () => Math.max(0.4, Math.min(1, (innerHeight - 200) / 464, (innerWidth - 80) / 688));
+// grands écrans (décision Paul) : au-delà de 1080 px de haut, tout grandit progressivement, jusqu'à +30 % à 1440 px
+const bigK = () => 1 + 0.3 * Math.max(0, Math.min(1, (innerHeight - 1080) / 360));
+const fitK = () => Math.max(0.4, Math.min(bigK(), (innerHeight - 200) / 464, (innerWidth - 80) / 688));
 const K = fitK();
 const SIZES = Object.fromEntries(Object.entries(BASE_SIZES).map(([k, s]) => [k, { w: Math.round(s.w * K), h: Math.round(s.h * K) }]));
 const REF_H = SIZES.L_P.h;  // carrousel : tout est ferré en haut sur le L portrait centré
@@ -337,7 +339,7 @@ const PV = {
   pageDim: [0.7, 0.45],         // (CSS) opacité des pages du dépliant
 };
 
-const pvW = () => Math.max(200, Math.min(PV.baseW, Math.round((innerHeight - 192) * 3 / 4)));
+const pvW = () => Math.max(200, Math.min(Math.round(PV.baseW * bigK()), Math.round((innerHeight - 192) * 3 / 4)));
 
 /* DOM de la vue projet */
 const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; pfeed.setAttribute('aria-label', 'Project images'); document.getElementById('main').appendChild(pfeed);
