@@ -31,11 +31,16 @@
   </script>
 
   <link rel="preload" href="Assets/ITC-AvantGarde.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="content/projects.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="css/site.css">
   <script>
     // mobile = écran étroit (décidé avant l'affichage pour éviter un saut de mise en page)
     document.documentElement.classList.toggle("m", matchMedia("(max-width: 768px)").matches);
+    // le script de la bonne version se télécharge tout de suite, en parallèle du contenu
+    (function () {
+      var l = document.createElement("link"); l.rel = "preload"; l.as = "script";
+      l.href = document.documentElement.classList.contains("m") ? "js/mobile.js" : "js/desktop.js";
+      document.head.appendChild(l);
+    })();
     // la description est déjà ouverte avant le chargement : seule sa fermeture s'anime ensuite
     document.documentElement.classList.add("instant");
     // police prête (ou 3 s au plus) : les textes s'affichent d'un coup, directement en ITC Avant Garde Medium

@@ -26,14 +26,20 @@ jobs:
           python-version: "3.12"
       - run: pip install pillow
       - name: Vérifier ffmpeg
-        run: ffmpeg -version | head -1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: python scripts/optimize_media.py
       - name: Enregistrer les versions web
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web
-          if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
-          git commit -m "Versions web des médias"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          # deux enregistrements rapprochés dans Pages CMS : si la branche a bougé, on repart d'elle et on refait
+          for i in 1 2 3; do
+            git add web
+            if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+            git commit -qm "Versions web des médias"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset -q --hard "origin/${GITHUB_REF_NAME}"
+            python scripts/optimize_media.py
+          done
+          exit 1

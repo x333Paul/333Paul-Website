@@ -73,6 +73,15 @@ const BASE = /githack\.com$/.test(location.hostname)
 const local = p => BASE + String(p || '').replace(/^\//, '');      // chemins relatifs : marche sur 333paul.com comme en prévisualisation
 const stem = p => local(p).split('/').pop().replace(/\.[^.]+$/, '');
 // version web générée par scripts/optimize_media.py ; si elle n'existe pas encore, on retombe sur l'original
+// miniature floutée (web/placeholders.json) : posée en fond de l'image, elle remplace le gris le temps du chargement
+let PH = {};
+const phOf = src => { const p = PH[stem(src).replace(/^.*\//, '')]; return p && p.d; };
+function withPlaceholder(n, src) {
+  const d = phOf(src);
+  if (d) n.style.background = `center / cover no-repeat url("${d}")`;
+}
+// lazy : l'image ne passe qu'après celles de l'écran (priorité basse), mais elle se charge quand même tout de suite :
+// en défilant, on ne tombe jamais sur une image vide
 function mediaNode(item, cssW, { lazy = false } = {}) {
   if (isVideo(item.src)) {
     const v = document.createElement('video');
@@ -82,15 +91,18 @@ function mediaNode(item, cssW, { lazy = false } = {}) {
     v.src = `${BASE}web/${stem(item.src)}-1080.mp4`;
     v.addEventListener('error', () => { if (!v.dataset.fb) { v.dataset.fb = 1; v.src = local(item.src); } }, { once: true });
     v.setAttribute('aria-label', item.title);
+    withPlaceholder(v, item.src);
     return v;
   }
   const img = new Image();
   img.alt = item.title; img.draggable = false; img.decoding = 'async';
-  if (lazy) img.loading = 'lazy';
+  if (lazy) img.fetchPriority = 'low';
+  withPlaceholder(img, item.src);
   if (/\.gif$/i.test(item.src)) { img.src = local(item.src); return img; }
   const s = stem(item.src);
-  img.sizes = Math.round(cssW) + 'px';
-  img.srcset = `${BASE}web/${s}-800.webp 800w, ${BASE}web/${s}-1600.webp 1600w`;
+  // densité plafonnée à 2× : sur un écran 3× la différence ne se voit pas sur des photos, le poids si (≈ ×2)
+  img.sizes = Math.round(cssW * Math.min(1, 2 / (devicePixelRatio || 1))) + 'px';
+  img.srcset = `${BASE}web/${s}-800.webp 800w, ${BASE}web/${s}-1200.webp 1200w, ${BASE}web/${s}-1600.webp 1600w`;
   img.src = `${BASE}web/${s}-1600.webp`;
   img.addEventListener('error', () => { if (!img.dataset.fb) { img.dataset.fb = 1; img.removeAttribute('srcset'); img.src = local(item.src); } });
   return img;
@@ -223,7 +235,9 @@ function bindEmail() {
 (async function boot() {
   document.getElementById('year').textContent = new Date().getFullYear();
   try {
-    const [projects, infos] = await Promise.all([getJSON('content/projects.json'), getJSON('content/infos.json')]);
+    const [projects, infos, ph] = await Promise.all([getJSON('content/projects.json'), getJSON('content/infos.json'),
+      getJSON('web/placeholders.json').catch(() => ({}))]);
+    PH = ph;
     IMAGES = toImages(projects);
     renderInfo(infos);
   } catch (e) { console.error(e); }

@@ -77,7 +77,7 @@ function setOpen(open) {
 let fi = 0, timer = null;
 let flickLap = 0;   // tour dont le flickering reprend les tailles (celui de l'image d'où l'on revient)
 // un nœud par image, créé une fois : le flickering échange les nœuds (pas de rechargement)
-const NODES = SEQ.map((it, i) => mediaNode(it, SIZES[lapSizes(0)[i]].w));
+const NODES = SEQ.map((it, i) => mediaNode(it, SIZES[lapSizes(0)[i]].w, { lazy: i > 2 }));   // les 3 premières d'abord
 const stageEl = document.createElement('div'); stageEl.className = 'media'; stage.appendChild(stageEl);
 function showFlicker(i) {
   const s = SIZES[lapSizes(flickLap)[i]];
