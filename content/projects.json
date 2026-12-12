@@ -4,8 +4,6 @@
       "title": "Strada",
       "visible": true,
       "project_view": true,
-      "description": "",
-      "credits": [],
       "images": [
         {
           "title": "Strada Signature",
@@ -39,8 +37,6 @@
       "title": "Curatr",
       "visible": true,
       "project_view": true,
-      "description": "",
-      "credits": [],
       "images": [
         {
           "title": "Curatr Labels",
@@ -82,8 +78,6 @@
       "title": "333",
       "visible": true,
       "project_view": true,
-      "description": "",
-      "credits": [],
       "images": [
         {
           "title": "333 Notice",
@@ -118,8 +112,6 @@
       "title": "Hyacinthe",
       "visible": true,
       "project_view": true,
-      "description": "",
-      "credits": [],
       "images": [
         {
           "title": "Hyacinthe",
@@ -194,10 +186,9 @@
       ]
     },
     {
-      "title": "Feldman",
+      "title": "Feldman Identity",
       "visible": true,
       "project_view": true,
-      "description": "",
       "credits": [
         {
           "role": "Lead by",
@@ -207,8 +198,7 @@
               "url": "https://www.enzonicolas.eu/"
             },
             {
-              "name": "Paul Guibert",
-              "url": ""
+              "name": "Paul"
             }
           ]
         },
@@ -221,11 +211,10 @@
             },
             {
               "name": "Matteo Beda",
-              "url": ""
+              "url": "https://matteobeda.com/"
             },
             {
-              "name": "Paul Guibert",
-              "url": ""
+              "name": "Paul"
             }
           ]
         }
@@ -242,10 +231,10 @@
         {
           "title": "Feldman Logo",
           "image": "/Assets/030.jpg",
-          "size": "L_P",
+          "size": "M_P",
           "sizes": [
             "S_P",
-            "M_P"
+            "L_P"
           ]
         },
         {
@@ -260,10 +249,10 @@
         {
           "title": "Feldman Logotype",
           "image": "/Assets/020.jpg",
-          "size": "L_P",
+          "size": "M_P",
           "sizes": [
             "S_P",
-            "M_P"
+            "L_P"
           ]
         },
         {
@@ -280,8 +269,7 @@
           "image": "/Assets/028.jpg",
           "size": "L_P",
           "sizes": [
-            "S_P",
-            "M_P"
+            "S_P"
           ]
         },
         {
@@ -289,8 +277,7 @@
           "image": "/Assets/029.jpg",
           "size": "L_P",
           "sizes": [
-            "S_P",
-            "M_P"
+            "S_P"
           ]
         },
         {
@@ -305,10 +292,10 @@
         {
           "title": "Feldman Temp",
           "image": "/Assets/031.jpg",
-          "size": "L_P",
+          "size": "L_L",
           "sizes": [
-            "S_P",
-            "M_P"
+            "M_P",
+            "M_L"
           ]
         },
         {
@@ -326,8 +313,6 @@
       "title": "Amsterdam",
       "visible": true,
       "project_view": true,
-      "description": "",
-      "credits": [],
       "images": [
         {
           "title": "Amsterdam Index",
@@ -353,8 +338,6 @@
       "title": "Exclusible",
       "visible": true,
       "project_view": true,
-      "description": "",
-      "credits": [],
       "images": [
         {
           "title": "Exclusible Monogram",
@@ -425,8 +408,6 @@
       "title": "Heim+Viladrich",
       "visible": true,
       "project_view": true,
-      "description": "",
-      "credits": [],
       "images": [
         {
           "title": "Heim+Viladrich",
@@ -504,8 +485,6 @@
       "title": "Fils Cara",
       "visible": true,
       "project_view": true,
-      "description": "",
-      "credits": [],
       "images": [
         {
           "title": "Fils Cara Mayday",
@@ -580,6 +559,5 @@
         }
       ]
     }
-  ],
-  "fillers": []
+  ]
 }
