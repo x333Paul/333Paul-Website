@@ -245,5 +245,6 @@ html.m body[data-view$="project"] .feed { pointer-events: none; }
 html.m .pnav { top: calc(env(safe-area-inset-top, 0px) + 28px); right: 28px; z-index: 21; }
 html.m .pnav button { padding: 16px; margin: -16px; }   /* cibles tactiles ~44 px */
 html.m .pnav .slot { margin-right: 0; }
-html.m .peek { z-index: 16; }
+html.m .pfeed .pback { position: absolute; inset: 0; background: #fff; opacity: 0; }   /* fond blanc : rien du feed derrière le projet */
+html.m .pfeed .ppeek { pointer-events: auto; cursor: pointer; }
 html.m .proj { right: auto; max-width: calc(100% - 120px); }   /* laisse la place à « Next  × » */

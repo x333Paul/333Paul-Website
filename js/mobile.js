@@ -219,9 +219,9 @@ if (MOTION.introMs > 0) {
 
 /* ---------- Vue projet (mobile) ----------
    Même principe que le desktop : tap sur une image d'un projet → elle grandit à pleine largeur,
-   ses voisines du feed s'écartent (haut / bas), le projet se lit image par image (un geste = une image,
-   ressort 300/34), « n/n » puis « Next » et l'aperçu du projet suivant en bas. */
-const MPV = { pad: 8, below: 62, peek: 28, endDelay: 2500, swipe: 24 };
+   ses voisines du feed s'écartent (haut / bas), le projet se lit à l'horizontale image par image
+   (un geste = une image, ressort 300/34), « n/n » puis « Next » et l'aperçu du projet suivant à droite. */
+const MPV = { pad: 8, gap: 2, below: 62, peek: 28, endDelay: 2500, swipe: 24 };
 const inProject = () => (body.dataset.view || '').endsWith('project');
 const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; body.appendChild(pfeed);
 const proj = document.createElement('aside'); proj.className = 'info proj'; proj.id = 'proj'; proj.dataset.open = 'true'; body.appendChild(proj);
@@ -230,10 +230,10 @@ pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount"></p><but
   + '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
 body.appendChild(pnav);
 const pcount = $('pcount'), pnext = $('pnext'), pclose = $('pclose');
-const peek = document.createElement('div'); peek.className = 'peek'; body.appendChild(peek);
-root.style.setProperty('--peek', MPV.peek + 'px');
 
 let pv = null, pvBusy = false, pushed = false, pIntro = 0;
+// retour arrière (×, geste du navigateur) : c'est nous qui replaçons le feed, pas le navigateur
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 /* Panneau : titre, description, crédits ; tap = ouvrir / replier (ouvert : images à 5 %) */
 function buildPanel(project) {
@@ -283,46 +283,55 @@ proj.addEventListener('click', e => {
   e.stopPropagation(); if (inProject() && !pvBusy) { tapHaptic(); setPanelOpen(proj.dataset.open !== 'true'); }
 });
 
-/* Feed du projet */
+/* Feed du projet : carrousel HORIZONTAL (l'inverse du desktop, maquette RETRAVAIL MOBILE).
+   Images pleine largeur (pad 8), calées en haut sous le titre, écart 2 comme le carrousel de la vue 02.
+   Après la dernière image, la 1re image du projet suivant dépasse à droite : elle fait partie du carrousel. */
 function topLineP() { return Math.round(proj.getBoundingClientRect().top + 8 + MPV.below); }
-function layoutFeed(order) {
-  const H = innerHeight, W = Math.round(Math.min(innerWidth, 402 * 1.15) - MPV.pad * 2), top = topLineP();
+function layoutFeed(order, withPeek) {
+  const W = Math.round(Math.min(innerWidth, 402 * 1.15) - MPV.pad * 2), top = topLineP();
   const hs = order.map(im => Math.round(W / im.ratio));
-  // écart : une image 3:4 ne laisse pas voir la suivante ; un carré ou un paysage, si (comme sur desktop)
-  // … et l'image précédente est toujours entièrement sortie par le haut
-  const G = Math.max(24, top + 8, Math.ceil(H - top - W * 4 / 3) + 8);
-  const ys = [], ts = [];
-  let y = top;
-  hs.forEach((h, i) => {
-    ys.push(y); ts.push(y - top);
-    y += h + (i === 0 ? Math.max(G, H - top - h + 8) : G);   // la 2e image commence toujours sous l'écran
-  });
-  return { W, hs, ys, ts, left: MPV.pad };
+  const xs = order.map((_, i) => MPV.pad + i * (W + MPV.gap));
+  const ts = xs.map(x => x - MPV.pad);
+  const last = ts[ts.length - 1];
+  return { W, hs, xs, ts, top, endS: withPeek ? last + MPV.peek + MPV.gap - MPV.pad : last, peekX: MPV.pad + order.length * (W + MPV.gap) };
 }
+function placeEl(d, x, y, w, h) { Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
 function buildFeed(project, order) {
   const layer = document.createElement('div'); layer.className = 'layer';
-  const L = layoutFeed(order);
+  const np = PROJECTS.length > 1 ? PROJECTS[(project.index + 1) % PROJECTS.length] : null;
+  const L = layoutFeed(order, !!np);
   const els = order.map((im, i) => {
     const d = document.createElement('div'); d.className = 'media';
-    Object.assign(d.style, { left: L.left + 'px', top: L.ys[i] + 'px', width: L.W + 'px', height: L.hs[i] + 'px' });
-    d.appendChild(mediaNode(im, L.W, { lazy: i > 2 })); layer.appendChild(d); return d;
+    placeEl(d, L.xs[i], L.top, L.W, L.hs[i]);
+    d.appendChild(mediaNode(im, L.W));   // tout le projet se charge : le geste suivant ne tombe jamais sur une image vide
+    layer.appendChild(d); return d;
   });
+  let peekEl = null;
+  if (np) {
+    const im = np.images[0];
+    peekEl = document.createElement('div'); peekEl.className = 'media ppeek';
+    placeEl(peekEl, L.peekX, L.top, L.W, Math.round(L.W / im.ratio));
+    peekEl.appendChild(mediaNode(im, L.W, { lazy: true })); layer.appendChild(peekEl);
+    peekEl.addEventListener('click', e => { e.stopPropagation(); if (pv && pv.end) goNext(); });
+  }
   pfeed.appendChild(layer);
-  return { project, order, layer, els, L, s: 0, v: 0, idx: 0, end: false };
+  return { project, order, layer, els, peekEl, L, s: 0, v: 0, idx: 0, end: false };
 }
-function renderFeed() {
-  pv.layer.style.transform = `translate3d(0, ${-pv.s}px, 0)`;
-  const ts = pv.L.ts; let best = 0;
-  ts.forEach((t, i) => { if (Math.abs(t - pv.s) < Math.abs(ts[best] - pv.s)) best = i; });
-  if (best !== pv.idx) { pv.idx = best; if (best !== ts.length - 1) hideEnd(); }
-  pcount.textContent = `${pv.idx + 1}/${ts.length}`;
+function renderFeed(f = pv) {
+  f.layer.style.transform = `translate3d(${-f.s}px, 0, 0)`;
+  if (f !== pv) return;
+  const ts = f.L.ts; let best = 0;
+  ts.forEach((t, i) => { if (Math.abs(t - f.s) < Math.abs(ts[best] - f.s)) best = i; });
+  f.idx = best;
+  const end = f.peekEl && f.s > ts[ts.length - 1] + (f.L.endS - ts[ts.length - 1]) / 2;
+  if (end !== f.end) { f.end = end; body.classList.toggle('pend', end); pnext.tabIndex = end ? 0 : -1; }
+  pcount.textContent = `${f.idx + 1}/${ts.length}`;
 }
 const fs = { raf: 0, last: 0, target: 0 };
 let endTimer = 0;
-function feedTo(i, v0 = 0) {
+function feedToS(target, v0 = 0) {
   return new Promise(res => {
-    i = Math.max(0, Math.min(pv.L.ts.length - 1, i));
-    fs.target = pv.L.ts[i]; pv.v = v0; cancelAnimationFrame(fs.raf); clearTimeout(endTimer); fs.last = performance.now();
+    fs.target = target; pv.v = v0; cancelAnimationFrame(fs.raf); clearTimeout(endTimer); fs.last = performance.now();
     const done = () => { pv.s = fs.target; renderFeed(); fs.raf = 0; settled(); res(); };
     const step = now => {
       let dt = Math.min(0.032, (now - fs.last) / 1000); fs.last = now;
@@ -335,65 +344,53 @@ function feedTo(i, v0 = 0) {
     fs.raf = requestAnimationFrame(step);
   });
 }
+const feedTo = i => feedToS(pv.L.ts[Math.max(0, Math.min(pv.L.ts.length - 1, i))]);
+const showEnd = () => { if (pv && pv.peekEl && !pv.end && !pvBusy) feedToS(pv.L.endS); };
 function settled() {
   clearTimeout(endTimer);
-  if (pv && body.dataset.view === 'project' && pv.idx === pv.L.ts.length - 1 && !pv.end) endTimer = setTimeout(showEnd, MPV.endDelay);
+  if (pv && body.dataset.view === 'project' && pv.idx === pv.L.ts.length - 1 && !pv.end && pv.peekEl) endTimer = setTimeout(showEnd, MPV.endDelay);
 }
 const nextProject = () => PROJECTS.length > 1 && pv ? PROJECTS[(pv.project.index + 1) % PROJECTS.length] : null;
-function setPeek(on) {
-  const np = nextProject(); if (!np) return;
-  const W = pv.L.W, im = np.images[0], h = Math.round(W / im.ratio);
-  if (peek._id !== im.id) {
-    peek._id = im.id; peek.innerHTML = '';
-    const m = document.createElement('div'); m.className = 'media'; m.appendChild(mediaNode(im, W)); peek.appendChild(m);
-  }
-  Object.assign(peek.style, { width: W + 'px', height: h + 'px', left: MPV.pad + 'px' });
-  peek.classList.toggle('on', on);
-}
-function showEnd() {
-  if (!pv || pv.end || !nextProject()) return;
-  pv.end = true; clearTimeout(endTimer); body.classList.add('pend'); pnext.tabIndex = 0; setPeek(true);
-}
-function hideEnd() {
-  if (!pv || !pv.end) return;
-  pv.end = false; body.classList.remove('pend'); pnext.tabIndex = -1; peek.classList.remove('on');
-}
 function stepFeed(dir) {
   if (!pv || pvBusy || body.dataset.view !== 'project') return;
   if (proj.dataset.open === 'true') { setPanelOpen(false); return; }
   const last = pv.L.ts.length - 1;
-  if (dir > 0 && pv.idx === last) { if (!pv.end) showEnd(); return; }
-  if (dir < 0 && pv.end) { hideEnd(); return; }
+  if (dir > 0 && pv.end) { goNext(); return; }
+  if (dir > 0 && pv.idx === last) { showEnd(); return; }
+  if (dir < 0 && pv.end) { feedTo(last); return; }
   const to = Math.max(0, Math.min(last, pv.idx + dir));
   if (to !== pv.idx) tick();
   feedTo(to);
 }
-// gestes : le feed suit le doigt, puis une image par geste (ressort de base 300/34)
-const pt = { y0: null, s0: 0, y: 0, t: 0 };
+// gestes : le carrousel suit le doigt à l'horizontale, puis une image par geste (ressort de base 300/34)
+const pt = { x0: null, y0: 0, s0: 0, axis: null };
 addEventListener('touchstart', e => {
   if (!inProject() || pvBusy || e.target.closest('.proj, .pnav')) return;
   cancelAnimationFrame(fs.raf); fs.raf = 0; clearTimeout(endTimer);
-  pt.y0 = pt.y = e.touches[0].clientY; pt.s0 = pv.s; pt.t = performance.now();
+  pt.x0 = e.touches[0].clientX; pt.y0 = e.touches[0].clientY; pt.s0 = pv.s; pt.axis = null;
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!inProject()) return;
-  e.preventDefault();
-  if (pt.y0 === null || pvBusy || proj.dataset.open === 'true') return;
-  const sMax = pv.L.ts[pv.L.ts.length - 1];
-  pv.s = Math.max(0, Math.min(sMax, pt.s0 + (pt.y0 - e.touches[0].clientY)));
+  e.preventDefault();                               // la page derrière ne bouge jamais
+  if (pt.x0 === null || pvBusy || proj.dataset.open === 'true') return;
+  const dx = pt.x0 - e.touches[0].clientX, dy = pt.y0 - e.touches[0].clientY;
+  if (!pt.axis && Math.hypot(dx, dy) > 6) pt.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+  if (pt.axis !== 'x') return;
+  pv.s = Math.max(0, Math.min(pv.L.endS, pt.s0 + dx));
   renderFeed();
 }, { passive: false });
 addEventListener('touchend', e => {
-  if (!inProject() || pt.y0 === null) return;
-  const dy = pt.y0 - e.changedTouches[0].clientY; pt.y0 = null;
+  if (!inProject() || pt.x0 === null) return;
+  const dx = pt.x0 - e.changedTouches[0].clientX, axis = pt.axis; pt.x0 = null;
   if (pvBusy) return;
-  const from = pv.L.ts.indexOf(pv.L.ts.reduce((a, b) => Math.abs(b - pt.s0) < Math.abs(a - pt.s0) ? b : a));
-  if (Math.abs(dy) < MPV.swipe) { feedTo(from); return; }
+  const wasEnd = pt.s0 > pv.L.ts[pv.L.ts.length - 1] + 1;
+  const from = wasEnd ? -1 : pv.L.ts.indexOf(pv.L.ts.reduce((a, b) => Math.abs(b - pt.s0) < Math.abs(a - pt.s0) ? b : a));
+  if (axis !== 'x' || Math.abs(dx) < MPV.swipe) { feedToS(pt.s0); return; }
   if (proj.dataset.open === 'true') { setPanelOpen(false); return; }
   const last = pv.L.ts.length - 1;
-  if (dy > 0 && from === last) { feedTo(last); showEnd(); return; }
-  if (dy < 0 && from === last && pv.end) hideEnd();
-  const to = Math.max(0, Math.min(last, from + (dy > 0 ? 1 : -1)));
+  if (wasEnd) { if (dx > 0) goNext(); else feedTo(last); return; }
+  if (dx > 0 && from === last) { if (pv.peekEl) feedToS(pv.L.endS); else feedTo(last); return; }
+  const to = Math.max(0, Math.min(last, from + (dx > 0 ? 1 : -1)));
   if (to !== from) tick();
   feedTo(to);
 }, { passive: true });
@@ -403,17 +400,20 @@ addEventListener('wheel', e => {
   if (!inProject()) return;
   e.preventDefault();
   clearTimeout(pwIdle); pwIdle = setTimeout(() => { pwArmed = true; }, 180);
-  if (pwArmed && Math.abs(e.deltaY) > 4) { pwArmed = false; stepFeed(e.deltaY > 0 ? 1 : -1); }
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (pwArmed && Math.abs(d) > 4) { pwArmed = false; stepFeed(d > 0 ? 1 : -1); }
 }, { passive: false });
 addEventListener('keydown', e => {
   if (!inProject()) return;
   if (e.key === 'Escape') requestClose();
-  if (e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); if (pv && pv.end) goNext(); else stepFeed(1); }
-  if (e.key === 'ArrowUp') { e.preventDefault(); stepFeed(-1); }
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); stepFeed(1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); stepFeed(-1); }
 });
 
 /* Transitions : l'image grandit (ou revient) avec le ressort signature 445/40 ;
-   les voisines du feed s'écartent vers le haut et le bas, juste hors écran */
+   les voisines du feed vertical s'écartent vers le haut et le bas, hors écran,
+   pendant qu'un fond blanc se pose : rien du feed ne reste visible derrière le projet */
+const pback = document.createElement('div'); pback.className = 'pback'; pfeed.appendChild(pback);
 function neighbours(it) {
   const i = items.indexOf(it), out = [];
   for (const dir of [-1, 1]) for (let r = 1; r < 40; r++) {
@@ -424,21 +424,21 @@ function neighbours(it) {
   return out;
 }
 async function animateOpenClose(it, dir, { idx = 0, instant = false } = {}) {
-  const L = pv.L, el = pv.els[idx], off = pv.s, cr = it.el.getBoundingClientRect();
-  const from = { x: cr.left, y: cr.top + off, w: cr.width, h: cr.height };
-  const to = { x: L.left, y: L.ys[idx], w: L.W, h: L.hs[idx] };
-  const nb = neighbours(it), up = nb.find(n => n.s === -1), dn = nb.find(n => n.s === 1);
-  const base = innerHeight / 2 - cr.height / 2;
-  const sUp = Math.max(base, up ? up.r.bottom + 2 : 0), sDn = Math.max(base, dn ? innerHeight - dn.r.top + 2 : 0);
-  const others = pv.els.filter(d => d !== el);
-  others.forEach(d => d.style.visibility = 'hidden'); el.style.zIndex = 2;
+  const L = pv.L, el = pv.els[idx], cr = it.el.getBoundingClientRect();
+  const from = { x: cr.left + pv.s, y: cr.top, w: cr.width, h: cr.height };
+  const to = { x: L.xs[idx], y: L.top, w: L.W, h: L.hs[idx] };
+  const nb = neighbours(it);
+  const sUp = Math.max(innerHeight / 2, cr.top + 4), sDn = Math.max(innerHeight / 2, innerHeight - cr.bottom + 4);
+  const others = [...pv.els, pv.peekEl].filter(d => d && d !== el);
+  others.forEach(d => { d.style.transition = 'none'; d.style.opacity = 0; }); el.style.zIndex = 2;
   await springRun(MOTION.sigK, MOTION.sigC, x => {
     const k = dir > 0 ? x : 1 - x;
-    Object.assign(el.style, { left: lerp(from.x, to.x, k) + 'px', top: lerp(from.y, to.y, k) + 'px', width: lerp(from.w, to.w, k) + 'px', height: lerp(from.h, to.h, k) + 'px' });
-    nb.forEach(({ it: n, s }) => n.el.style.transform = `translate3d(0,${s * (s < 0 ? sUp : sDn) * Math.max(0, k)}px,0)`);
+    placeEl(el, lerp(from.x, to.x, k), lerp(from.y, to.y, k), lerp(from.w, to.w, k), lerp(from.h, to.h, k));
+    pback.style.opacity = Math.max(0, Math.min(1, k));
+    nb.forEach(({ it: n, s }) => n.el.style.transform = `translate3d(0,${(s < 0 ? -sUp : sDn) * Math.max(0, k)}px,0)`);
   }, { instant });
   el.style.zIndex = '';
-  if (dir > 0) others.forEach(d => d.style.visibility = '');
+  if (dir > 0) others.forEach(d => { d.style.transition = ''; d.style.opacity = ''; });
 }
 async function openProject(it, { instant = false } = {}) {
   if (pvBusy || pv || !it.data.project) return;
@@ -449,20 +449,22 @@ async function openProject(it, { instant = false } = {}) {
   pv = buildFeed(project, order); pv.from = it; pv.origin = it;
   seedFrom(pv.els[0], it.el);
   renderFeed();
-  body.dataset.view = 'to-project'; body.classList.add('locked');
+  body.dataset.view = 'to-project';   // pas de verrou overflow : les gestes sont bloqués par touchmove, la page garde sa hauteur (Safari ne bouge pas ses barres)
   it.el.style.visibility = 'hidden';
   if (!pushed && location.hash !== '#' + project.slug) { history.pushState({ p: project.slug }, '', '#' + project.slug); pushed = true; }
   setTimeout(() => panelLines(true, true), instant || reduce ? 0 : 150);
   await animateOpenClose(it, +1, { instant });
-  body.dataset.view = 'project'; pvBusy = false; settled(); setPeek(false);
+  body.dataset.view = 'project'; pvBusy = false; settled();
 }
 async function closeProject() {
   if (pvBusy || !pv) return;
-  pvBusy = true; cancelAnimationFrame(fs.raf); clearTimeout(endTimer); clearTimeout(pIntro); hideEnd();
+  pvBusy = true; cancelAnimationFrame(fs.raf); clearTimeout(endTimer); clearTimeout(pIntro);
+  if (pv.end) { pv.s = pv.L.ts[pv.L.ts.length - 1]; }
   const idx = pv.idx, id = pv.order[idx].id;
   let it = pv.from;
   if (!it || it.data.id !== id) {
-    // la même image dans le feed, au plus près d'où l'on vient ; le feed se recale pour qu'elle soit au même endroit
+    // la même image dans le feed, au plus près d'où l'on vient ; le feed se recale derrière le fond blanc
+    // pour qu'elle soit au même endroit que l'image d'origine (pas de saut visible)
     const ref = items.indexOf(pv.origin);
     let best = null;
     items.forEach((n, i) => { if (n.data.id === id && (!best || Math.abs(i - ref) < Math.abs(items.indexOf(best) - ref))) best = n; });
@@ -473,54 +475,52 @@ async function closeProject() {
     scrollTo(0, scrollY + best.el.getBoundingClientRect().top - refTop);
     it = best; it.el.style.visibility = 'hidden';
   }
-  body.dataset.view = 'from-project'; body.dataset.pdesc = 'closed';
+  // les voisines qui vont réapparaître sont chargées avant que le fond blanc ne parte
+  const nb = neighbours(it).filter(n => n.r.bottom > -40 && n.r.top < innerHeight + 40);
+  nb.forEach(n => n.it.el.querySelectorAll('img').forEach(im => { im.loading = 'eager'; }));
+  await Promise.all(nb.map(n => loaded(n.it.el.querySelector('img, video'), 900)));
+  body.dataset.view = 'from-project'; body.dataset.pdesc = 'closed'; body.classList.remove('pend');
   panelLines(false, true);
   await animateOpenClose(it, -1, { idx });
-  await loaded(it.el.querySelector('img, video'), 800);
   items.forEach(n => n.el.style.transform = '');
   it.el.style.visibility = '';
-  pv.layer.remove(); pv = null; peek.classList.remove('on');
-  body.dataset.view = 'feed'; body.classList.remove('locked'); pvBusy = false;
+  pv.layer.remove(); pv = null; pback.style.opacity = 0;
+  body.dataset.view = 'feed'; pvBusy = false;
 }
 function requestClose() {
   if (!pv || pvBusy) return;
   if (pushed) history.back(); else { history.replaceState(null, '', location.pathname + location.search); closeProject(); }
 }
 addEventListener('popstate', () => { pushed = false; if (pv && !location.hash) closeProject(); });
+// projet suivant : son image, qui dépasse à droite, vient prendre la place et chasse l'ancien projet par la gauche
 async function goNext() {
   const np = nextProject();
-  if (!np || pvBusy || !pv) return;
-  pvBusy = true; cancelAnimationFrame(fs.raf); clearTimeout(endTimer); tapHaptic();
-  const old = pv, peekTop = innerHeight - MPV.peek;
+  if (!np || pvBusy || !pv || !pv.peekEl) return;
+  pvBusy = true; cancelAnimationFrame(fs.raf); clearTimeout(endTimer); tick();
+  const old = pv, s0 = old.s, s1 = old.L.peekX - MPV.pad;
   const nv = buildFeed(np, np.images.slice()); nv.from = null; nv.origin = old.origin;
-  seedFrom(nv.els[0], peek.querySelector('.media'));
-  const dy = peekTop - nv.L.ys[0];
-  const li = old.L.ts.length - 1, oldBottom = old.L.ys[li] + old.L.hs[li] - old.s;
-  const dyOld = Math.max(dy, oldBottom + 24);   // l'ancienne image est chassée par le haut
-  nv.layer.style.transform = `translate3d(0, ${dy}px, 0)`;
-  peek.classList.add('instant-off'); peek.classList.remove('on'); peek.style.visibility = 'hidden';
+  seedFrom(nv.els[0], old.peekEl);
+  nv.layer.style.visibility = 'hidden';
   body.classList.remove('pend'); body.classList.add('pswap'); pnext.tabIndex = -1;
   history.replaceState({ p: np.slug }, '', '#' + np.slug);
   const out = panelLines(false, true);
-  const anim2 = springRun(MOTION.sigK, MOTION.sigC, k => {
-    old.layer.style.transform = `translate3d(0, ${-old.s - dyOld * k}px, 0)`;
-    nv.layer.style.transform = `translate3d(0, ${dy * (1 - k)}px, 0)`;
-  });
+  const run = springRun(MOTION.sigK, MOTION.sigC, k => { old.s = lerp(s0, s1, k); renderFeed(old); });
   await out;
-  pv = nv; buildPanel(np); renderFeed(); panelLines(true, true);
-  await anim2;
-  old.layer.remove();
-  peek.style.visibility = ''; peek.classList.remove('instant-off'); body.classList.remove('pswap');
-  pvBusy = false; settled(); setPeek(false);
+  buildPanel(np); panelLines(true, true);
+  await run;
+  pv = nv; renderFeed(); nv.layer.style.visibility = ''; old.layer.remove();
+  body.classList.remove('pswap');
+  pvBusy = false; settled();
 }
 pclose.addEventListener('click', e => { e.stopPropagation(); tapHaptic(); requestClose(); });
 pnext.addEventListener('click', e => { e.stopPropagation(); goNext(); });
-peek.addEventListener('click', e => { e.stopPropagation(); if (pv && pv.end) goNext(); });
 addEventListener('resize', () => {
   if (!pv || pvBusy) return;
-  pv.L = layoutFeed(pv.order);
-  pv.els.forEach((d, i) => Object.assign(d.style, { left: pv.L.left + 'px', top: pv.L.ys[i] + 'px', width: pv.L.W + 'px', height: pv.L.hs[i] + 'px' }));
-  pv.s = pv.L.ts[pv.idx]; renderFeed(); if (pv.end) setPeek(true);
+  const end = pv.end;
+  pv.L = layoutFeed(pv.order, !!pv.peekEl);
+  pv.els.forEach((d, i) => placeEl(d, pv.L.xs[i], pv.L.top, pv.L.W, pv.L.hs[i]));
+  if (pv.peekEl) placeEl(pv.peekEl, pv.L.peekX, pv.L.top, pv.L.W, Math.round(pv.L.W / nextProject().images[0].ratio));
+  pv.s = end ? pv.L.endS : pv.L.ts[pv.idx]; renderFeed();
 });
 // lien direct (333paul.com/#feldman) : on arrive dans le projet
 (function bootHash() {
