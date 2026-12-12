@@ -398,10 +398,10 @@
         {
           "title": "Exclusible Monogram",
           "image": "/Assets/016.jpg",
-          "size": "L_P",
+          "size": "M_P",
           "sizes": [
             "S_P",
-            "M_P"
+            "L_P"
           ]
         },
         {
@@ -409,17 +409,16 @@
           "image": "/Assets/018.jpg",
           "size": "L_P",
           "sizes": [
-            "S_P",
-            "M_P"
+            "S_P"
           ]
         },
         {
           "title": "Exclusible",
           "image": "/Assets/033.jpg",
-          "size": "L_P",
+          "size": "S_P",
           "sizes": [
-            "S_P",
-            "M_P"
+            "M_P",
+            "L_P"
           ]
         },
         {
@@ -436,8 +435,7 @@
           "image": "/Assets/035.jpg",
           "size": "L_P",
           "sizes": [
-            "S_P",
-            "M_P"
+            "S_P"
           ]
         },
         {
@@ -452,10 +450,9 @@
         {
           "title": "Exclusible Digital",
           "image": "/Assets/037.jpg",
-          "size": "L_P",
+          "size": "S_P",
           "sizes": [
-            "S_P",
-            "M_P"
+            "L_P"
           ]
         }
       ]
@@ -464,6 +461,33 @@
       "title": "Heim+Viladrich",
       "visible": true,
       "project_view": true,
+      "credits": [
+        {
+          "role": "Led by",
+          "names": [
+            {
+              "name": "Rimasùu",
+              "url": "https://rimasuu.com/"
+            },
+            {
+              "name": "Enzo Nicolas",
+              "url": "https://www.enzonicolas.eu/"
+            }
+          ]
+        },
+        {
+          "role": "Design Team",
+          "names": [
+            {
+              "name": "Matteo Beda",
+              "url": "https://matteobeda.com/"
+            },
+            {
+              "name": "Paul"
+            }
+          ]
+        }
+      ],
       "images": [
         {
           "title": "Heim+Viladrich",
@@ -485,11 +509,28 @@
         },
         {
           "title": "Heim+Viladrich",
+          "image": "/Assets/043.jpg",
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
+        },
+        {
+          "title": "Heim+Viladrich",
           "image": "/Assets/041.jpg",
           "size": "L_P",
           "sizes": [
             "S_P",
             "M_P"
+          ]
+        },
+        {
+          "title": "Heim+Viladrich",
+          "image": "/Assets/040.mp4",
+          "size": "L_P",
+          "sizes": [
+            "S_P"
           ]
         },
         {
@@ -503,28 +544,11 @@
         },
         {
           "title": "Heim+Viladrich",
-          "image": "/Assets/043.jpg",
-          "size": "L_P",
-          "sizes": [
-            "S_P",
-            "M_P"
-          ]
-        },
-        {
-          "title": "Heim+Viladrich",
           "image": "/Assets/044.jpg",
           "size": "L_P",
           "sizes": [
             "S_P",
             "M_P"
-          ]
-        },
-        {
-          "title": "Heim+Viladrich",
-          "image": "/Assets/040.mp4",
-          "size": "L_P",
-          "sizes": [
-            "S_P"
           ]
         },
         {
