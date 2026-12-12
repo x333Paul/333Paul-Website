@@ -231,7 +231,7 @@ html.m body[data-desc="open"] .feed .media, html.m body[data-desc="closing"] .fe
 html.m body.isolated .feed .media:not(.focus) { opacity: var(--dim, 0.05); }
 
 /* footer : © seul ; nom du projet seulement quand une image est isolée */
-html.m .foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 20; }
+html.m .foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 20; }
 html.m .pname { visibility: hidden; }
 html.m body.isolated .pname { visibility: visible; }
 
