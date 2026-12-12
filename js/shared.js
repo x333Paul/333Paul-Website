@@ -116,6 +116,14 @@ function projectOrder(data) {
   return [first, ...imgs.filter(im => im !== first)];
 }
 
+/* Accessibilité de la vue projet : derrière elle, rien ne prend le focus ni n'est lu ;
+   le focus va sur le titre du projet (lu par les lecteurs d'écran), puis revient à la page à la fermeture */
+function projectA11y(on) {
+  ['info', 'stage', 'trackWrap', 'feed'].forEach(id => { const el = document.getElementById(id); if (el) el.inert = on; });
+  if (on) { const t = document.querySelector('.proj .ptitle'); if (t) t.focus({ preventScroll: true }); }
+  else if (document.activeElement && document.activeElement.closest('.proj, .pnav')) document.activeElement.blur();
+}
+
 /* Animation pilotée par un ressort : fn(k) avec k de 0 à 1 (dépassement compris) */
 function springRun(k, c, fn, { instant = false } = {}) {
   return new Promise(res => {

@@ -340,13 +340,13 @@ const PV = {
 const pvW = () => Math.max(200, Math.min(PV.baseW, Math.round((innerHeight - 192) * 3 / 4)));
 
 /* DOM de la vue projet */
-const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; body.appendChild(pfeed);
+const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; pfeed.setAttribute('aria-label', 'Project images'); document.getElementById('main').appendChild(pfeed);
 const proj = document.createElement('aside'); proj.className = 'info proj'; proj.id = 'proj'; proj.dataset.open = 'true';
 body.appendChild(proj);
 const pnav = document.createElement('div'); pnav.className = 'pnav';
-pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>'
+pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount" aria-live="polite" aria-atomic="true"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>'
   + '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
-body.appendChild(pnav);
+document.getElementById('main').appendChild(pnav);
 const pcount = $('pcount'), pnext = $('pnext'), pclose = $('pclose');
 const peek = document.createElement('div'); peek.className = 'peek'; body.appendChild(peek);
 
@@ -363,7 +363,7 @@ function buildPanel(project, n) {
       : `<span class="ln">· ${e(nm.name)}</span>`).join('')}</p></div>`;
   });
   const hasMore = !!more;
-  proj.innerHTML = `<p class="t-main ln ptitle">${e(project.title)}</p>`
+  proj.innerHTML = `<p class="t-main ln ptitle" role="heading" aria-level="2" tabindex="-1">${e(project.title)}</p>`
     + `<div class="more" id="pmore"><div class="more-inner">${more}</div></div>`
     + (hasMore ? `<button class="toggle t-main" id="ptoggle" aria-expanded="true" aria-controls="pmore" aria-label="Project details"><span class="sym">−</span></button>` : '');
   proj.dataset.open = 'true';
@@ -568,7 +568,7 @@ async function openProject(card, { instant = false } = {}) {
   else if (location.hash !== '#' + project.slug) history.replaceState({ p: project.slug }, '', '#' + project.slug);
   setTimeout(() => panelLines(true, { all: true }), instant || reduce ? 0 : 150);
   await animateOpenClose(card, +1, { instant });
-  setView('project'); pvBusy = false; settled();
+  setView('project'); pvBusy = false; settled(); projectA11y(true);
   setPeek(false);   // l'aperçu du projet suivant se charge déjà, caché
 }
 // Fermer : l'image affichée retourne à sa place dans le carrousel (pas forcément celle d'où l'on vient)
@@ -596,7 +596,7 @@ async function closeProject() {
   items.forEach(it => it.el.style.transform = '');
   card.el.style.visibility = '';
   pv.layer.remove(); pv = null; peek.classList.remove('on');
-  setView('carousel'); pvBusy = false; updateHover();
+  setView('carousel'); pvBusy = false; updateHover(); projectA11y(false);
 }
 // fermeture demandée par l'interface (×, Échap) : si on a ajouté une entrée d'historique, on la consomme
 function requestClose() {

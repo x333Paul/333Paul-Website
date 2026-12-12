@@ -148,6 +148,7 @@ body[data-view$="project"] #info { opacity: 0; pointer-events: none; }
 .proj, .pfeed, .pnav { visibility: hidden; }
 body[data-view$="project"] .proj, body[data-view$="project"] .pfeed { visibility: visible; }
 .proj .ln { display: block; }
+.proj .ptitle:focus { outline: none; }   /* focus posé par le script pour les lecteurs d'écran, pas un focus clavier */
 .proj .toggle { opacity: 0; transition: opacity var(--ln-dur, 250ms) var(--cubic), transform 150ms var(--close); }
 .proj .toggle.on { opacity: 1; }
 

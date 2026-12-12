@@ -223,12 +223,12 @@ if (MOTION.introMs > 0) {
    (un geste = une image, ressort 300/34), « n/n » puis « Next » et l'aperçu du projet suivant à droite. */
 const MPV = { pad: 8, gap: 2, below: 62, peek: 28, endDelay: 2500, swipe: 24 };
 const inProject = () => (body.dataset.view || '').endsWith('project');
-const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; body.appendChild(pfeed);
+const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; pfeed.setAttribute('aria-label', 'Project images'); document.getElementById('main').appendChild(pfeed);
 const proj = document.createElement('aside'); proj.className = 'info proj'; proj.id = 'proj'; proj.dataset.open = 'true'; body.appendChild(proj);
 const pnav = document.createElement('div'); pnav.className = 'pnav';
-pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>'
+pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount" aria-live="polite" aria-atomic="true"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>'
   + '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
-body.appendChild(pnav);
+document.getElementById('main').appendChild(pnav);
 const pcount = $('pcount'), pnext = $('pnext'), pclose = $('pclose');
 
 let pv = null, pvBusy = false, pushed = false, pIntro = 0;
@@ -244,7 +244,7 @@ function buildPanel(project) {
       ? `<a class="ln" href="${e(nm.url)}" target="_blank" rel="noopener">· ${e(nm.name)}</a>`
       : `<span class="ln">· ${e(nm.name)}</span>`).join('')}</p></div>`;
   });
-  proj.innerHTML = `<p class="t-main ln ptitle">${e(project.title)}</p><div class="more" id="pmore"><div class="more-inner">${more}</div></div>`
+  proj.innerHTML = `<p class="t-main ln ptitle" role="heading" aria-level="2" tabindex="-1">${e(project.title)}</p><div class="more" id="pmore"><div class="more-inner">${more}</div></div>`
     + (more ? `<button class="toggle t-main" id="ptoggle" aria-expanded="false" aria-controls="pmore" aria-label="Project details"><span class="sym">+</span></button>` : '');
   proj.dataset.open = 'false'; body.dataset.pdesc = 'closed';
   const pm = $('pmore'); if (pm) pm.inert = true;
@@ -462,7 +462,7 @@ async function openProject(it, { instant = false } = {}) {
   if (!pushed && location.hash !== '#' + project.slug) { history.pushState({ p: project.slug }, '', '#' + project.slug); pushed = true; }
   setTimeout(() => panelLines(true, true), instant || reduce ? 0 : 150);
   await animateOpenClose(it, +1, { instant });
-  body.dataset.view = 'project'; pvBusy = false; settled();
+  body.dataset.view = 'project'; pvBusy = false; settled(); projectA11y(true);
 }
 async function closeProject() {
   if (pvBusy || !pv) return;
@@ -493,7 +493,7 @@ async function closeProject() {
   items.forEach(n => n.el.style.transform = '');
   it.el.style.visibility = '';
   pv.layer.remove(); pv = null; pback.style.opacity = 0;
-  body.dataset.view = 'feed'; pvBusy = false;
+  body.dataset.view = 'feed'; pvBusy = false; projectA11y(false);
 }
 function requestClose() {
   if (!pv || pvBusy) return;
