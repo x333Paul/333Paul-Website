@@ -1,23 +1,34 @@
 #!/usr/bin/env python3
 """Crée les versions web des médias de Assets/ dans web/ (lancé par GitHub à chaque ajout d'image).
 
-- Images (jpg, jpeg, png, webp) -> web/<nom>-800.webp et web/<nom>-1600.webp
+- Images (jpg, jpeg, png, webp) -> web/<nom>-800.webp, -1200.webp et -1600.webp
+  (le navigateur prend la plus petite qui suffit : 1200 couvre les téléphones et la vue projet desktop)
 - Vidéos (mp4, mov, webm)      -> web/<nom>-1080.mp4 (H.264, sans son, lecture immédiate)
                                  + web/<nom>-poster.webp (1re image, affichée si la lecture auto est bloquée)
 Les originaux ne sont jamais modifiés. web/sources.json garde l'empreinte de chaque original :
 un média n'est recréé que s'il est nouveau ou si son original a changé.
+web/placeholders.json : une miniature floutée de chaque média (quelques centaines d'octets), affichée
+à la place du gris pendant le chargement.
 """
-import hashlib, json, pathlib, subprocess, sys
-from PIL import Image, ImageOps
+import base64, hashlib, io, json, pathlib, subprocess, sys
+from PIL import Image, ImageFilter, ImageOps
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / "Assets", ROOT / "web"
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 VIDEO_EXT = {".mp4", ".mov", ".webm"}
 SKIP = {"FAVICON.png", "Preview.jpeg", "WEBSITE-GIF.mp4"}   # fichiers du site, pas des projets
-WIDTHS = (800, 1600)
+WIDTHS = (800, 1200, 1600)
 
 MANIFEST = OUT / "sources.json"
+PLACEHOLDERS = OUT / "placeholders.json"
+
+def tiny(im):
+    """miniature 24 px de large, floutée, en data URI"""
+    t = ImageOps.exif_transpose(im).convert("RGB")
+    t = t.resize((24, max(1, round(t.height * 24 / t.width))), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1))
+    b = io.BytesIO(); t.save(b, "WEBP", quality=40)
+    return "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode()
 
 def digest(path):
     return hashlib.sha1(path.read_bytes()).hexdigest()
@@ -67,7 +78,32 @@ def main():
             seen[src.name] = h
         except Exception as e:  # un fichier abîmé ne bloque pas les autres
             print(f"! {src.name}: {e}", file=sys.stderr)
+    # médias retirés de Assets/ : leurs versions web partent aussi
+    stems = {p.stem for p in SRC.iterdir() if p.is_file()}
+    for f in OUT.iterdir():
+        if f.suffix in (".webp", ".mp4"):
+            st = f.stem.rsplit("-", 1)[0]
+            if st not in stems:
+                f.unlink(); print(f"- {f.name}")
+    seen = {k: v for k, v in seen.items() if (SRC / k).exists()}
     MANIFEST.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
+    # miniatures : refaites pour tout média nouveau ou changé ({nom: {"h": empreinte, "d": data URI}})
+    ph = json.loads(PLACEHOLDERS.read_text()) if PLACEHOLDERS.exists() else {}
+    keep = {}
+    for src in sorted(SRC.iterdir()):
+        ext = src.suffix.lower()
+        if not src.is_file() or src.name in SKIP or ext not in IMAGE_EXT | VIDEO_EXT:
+            continue
+        h = seen.get(src.name, "")[:10]
+        if ph.get(src.stem, {}).get("h") == h:
+            keep[src.stem] = ph[src.stem]; continue
+        try:
+            base = src if ext in IMAGE_EXT else OUT / f"{src.stem}-poster.webp"
+            with Image.open(base) as im:
+                keep[src.stem] = {"h": h, "d": tiny(im)}
+        except Exception as e:
+            print(f"! miniature {src.name}: {e}", file=sys.stderr)
+    PLACEHOLDERS.write_text(json.dumps(keep, indent=0, sort_keys=True) + "\n")
     print(f"{made} fichier(s) créé(s) dans web/")
 
 if __name__ == "__main__":

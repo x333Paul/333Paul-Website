@@ -31,29 +31,47 @@
   </script>
 
   <link rel="preload" href="Assets/ITC-AvantGarde.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="content/projects.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="css/site.css">
   <script>
     // mobile = écran étroit (décidé avant l'affichage pour éviter un saut de mise en page)
     document.documentElement.classList.toggle("m", matchMedia("(max-width: 768px)").matches);
+    // le script de la bonne version se télécharge tout de suite, en parallèle du contenu
+    (function () {
+      var l = document.createElement("link"); l.rel = "preload"; l.as = "script";
+      l.href = document.documentElement.classList.contains("m") ? "js/mobile.js" : "js/desktop.js";
+      document.head.appendChild(l);
+    })();
+    // la description est déjà ouverte avant le chargement : seule sa fermeture s'anime ensuite
+    document.documentElement.classList.add("instant");
+    // police prête (ou 3 s au plus) : les textes s'affichent d'un coup, directement en ITC Avant Garde Medium
+    (function () {
+      var r = document.documentElement, done = function () { r.classList.add("fonts"); };
+      if (document.fonts && document.fonts.load) document.fonts.load('500 11px "AvantGarde"').then(done, done); else done();
+      setTimeout(done, 3000);
+    })();
+    // clic avant que le site soit prêt : retenu (la description se repliera dès que possible)
+    addEventListener("click", function () { window.__earlyClick = true; }, { once: true });
   </script>
   <script src="js/shared.js" defer></script>
 </head>
 <body data-view="flicker">
-  <h1 class="sr-only">333Paul – Freelance Graphic Designer</h1>
 
   <!-- Description : texte de secours ; remplacé au chargement par content/infos.json (Pages CMS) -->
-  <aside class="info" id="info" data-open="false">
+  <aside class="info" id="info" data-open="true">
     <p class="t-main">Paul is a Freelance graphic designer.<br>He develops identities, websites and narrative systems through a minimalist lens and a methodical approach.</p>
     <div class="more" id="more">
       <div class="more-inner">
         <div class="group">
-          <p class="t-main ln">Previously at</p>
-          <p class="t-sub"><a class="ln" href="https://feldman.studio" target="_blank" rel="noopener">· Feldman (designer)</a><a class="ln" href="https://www.antinomy.studio/" target="_blank" rel="noopener">· Antinomy (internship)</a></p>
+          <p class="t-main ln on">Previously at</p>
+          <p class="t-sub"><a class="ln on" href="https://feldman.studio" target="_blank" rel="noopener">· Feldman (designer)</a><a class="ln on" href="https://www.antinomy.studio/" target="_blank" rel="noopener">· Antinomy (internship)</a></p>
         </div>
         <div class="group">
-          <p class="t-main ln">Contact</p>
-          <p class="t-sub ln"><a href="https://www.instagram.com/x333paul/" target="_blank" rel="noopener">Instagram</a>, <a href="https://www.are.na/paul/channels" target="_blank" rel="noopener">Are.na</a></p>
+          <p class="t-main ln on">Contact</p>
+          <p class="t-sub ln on"><a href="https://www.instagram.com/x333paul/" target="_blank" rel="noopener">Instagram</a>, <a href="https://www.are.na/paul/channels" target="_blank" rel="noopener">Are.na</a>, <a href="#" id="email" role="button" data-email="bonjour@333paul.com">Email</a></p>
+        </div>
+        <div class="group">
+          <p class="t-main ln on">Clients &amp; Collaborations</p>
+          <p class="t-sub"><a class="ln on" href="https://www.enzonicolas.eu/" target="_blank" rel="noopener">· Enzo Nicolas</a><a class="ln on" href="https://agid-marcin.com/" target="_blank" rel="noopener">· Agid+Marcin</a><a class="ln on" href="https://jerseyoffice.co/" target="_blank" rel="noopener">· Jersey</a><a class="ln on" href="https://grand-musique-mgmt.com/" target="_blank" rel="noopener">· Grand Musique</a><a class="ln on" href="https://concreteclub.studio/" target="_blank" rel="noopener">· Concrete Club</a><a class="ln on" href="https://www.chanel.com/" target="_blank" rel="noopener">· Chanel</a></p>
         </div>
       </div>
     </div>
@@ -61,6 +79,9 @@
       <span class="sym" id="sym">−</span>
     </button>
   </aside>
+
+  <main id="main">
+  <h1 class="sr-only">333Paul – Freelance Graphic Designer</h1>
 
   <!-- Desktop, vue 01 : flickering -->
   <div class="stage" id="stage" aria-live="off"></div>
@@ -72,6 +93,7 @@
   <div class="track-wrap" id="trackWrap">
     <div class="track" id="track"></div>
   </div>
+  </main>
 
   <footer class="foot">
     <p class="t-main pname" id="pname"></p>

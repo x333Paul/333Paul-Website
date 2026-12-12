@@ -3,321 +3,583 @@
     {
       "title": "Strada",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [],
       "images": [
         {
           "title": "Strada Signature",
           "image": "/Assets/001.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Strada Website",
           "image": "/Assets/002.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Strada Logo",
           "image": "/Assets/007.jpg",
-          "orientation": "paysage"
+          "size": "L_L",
+          "sizes": [
+            "M_L"
+          ]
         }
       ]
     },
     {
       "title": "Curatr",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [],
       "images": [
         {
           "title": "Curatr Labels",
           "image": "/Assets/003.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Curatr Label",
           "image": "/Assets/005.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Curatr Website",
           "image": "/Assets/006.jpg",
-          "orientation": "paysage"
+          "size": "L_L",
+          "sizes": [
+            "M_L"
+          ]
         },
         {
           "title": "Curatr Website",
           "image": "/Assets/013.jpg",
-          "orientation": "paysage"
+          "size": "L_L",
+          "sizes": [
+            "M_L"
+          ]
         }
       ]
     },
     {
       "title": "333",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [],
       "images": [
         {
           "title": "333 Notice",
           "image": "/Assets/004.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "333 Vision",
           "image": "/Assets/009.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "333 Path",
           "image": "/Assets/014.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         }
       ]
     },
     {
       "title": "Hyacinthe",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [],
       "images": [
         {
           "title": "Hyacinthe",
           "image": "/Assets/008.jpg",
-          "orientation": "paysage"
+          "size": "L_L",
+          "sizes": [
+            "M_L"
+          ]
         },
         {
           "title": "Hyacinthe",
           "image": "/Assets/023.jpg",
-          "orientation": "paysage"
+          "size": "L_L",
+          "sizes": [
+            "M_L"
+          ]
         },
         {
           "title": "Hyacinthe Certificate",
           "image": "/Assets/019.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Hyacinthe Certificate",
           "image": "/Assets/025.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Hyacinthe Logotype",
           "image": "/Assets/021.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Hyacinthe Logotype",
           "image": "/Assets/024.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Hyacinthe Photography",
           "image": "/Assets/026.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Hyacinthe Photography",
           "image": "/Assets/027.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         }
       ]
     },
     {
       "title": "Feldman",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [
+        {
+          "role": "Lead by",
+          "names": [
+            {
+              "name": "Enzo Nicolas",
+              "url": "https://www.enzonicolas.eu/"
+            },
+            {
+              "name": "Paul Guibert",
+              "url": ""
+            }
+          ]
+        },
+        {
+          "role": "Design team",
+          "names": [
+            {
+              "name": "Enzo Nicolas",
+              "url": "https://www.enzonicolas.eu/"
+            },
+            {
+              "name": "Matteo Beda",
+              "url": ""
+            },
+            {
+              "name": "Paul Guibert",
+              "url": ""
+            }
+          ]
+        }
+      ],
       "images": [
         {
           "title": "Feldman Logo",
           "image": "/Assets/010.jpg",
-          "orientation": "paysage"
+          "size": "L_L",
+          "sizes": [
+            "M_L"
+          ]
         },
         {
           "title": "Feldman Logo",
           "image": "/Assets/030.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Feldman Logotype",
           "image": "/Assets/015.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Feldman Logotype",
           "image": "/Assets/020.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Feldman",
           "image": "/Assets/017.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Feldman",
           "image": "/Assets/028.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Feldman",
           "image": "/Assets/029.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Feldman Envelope",
           "image": "/Assets/022.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Feldman Temp",
           "image": "/Assets/031.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Feldman Card",
           "image": "/Assets/032.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         }
       ]
     },
     {
       "title": "Amsterdam",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [],
       "images": [
         {
           "title": "Amsterdam Index",
           "image": "/Assets/011.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Amsterdam Book",
           "image": "/Assets/012.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         }
       ]
     },
     {
       "title": "Exclusible",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [],
       "images": [
         {
           "title": "Exclusible Monogram",
           "image": "/Assets/016.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Exclusible Grid",
           "image": "/Assets/018.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Exclusible",
           "image": "/Assets/033.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Exclusible",
           "image": "/Assets/034.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Exclusible Iconography",
           "image": "/Assets/035.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Exclusible Server",
           "image": "/Assets/036.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Exclusible Digital",
           "image": "/Assets/037.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         }
       ]
     },
     {
       "title": "Heim+Viladrich",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [],
       "images": [
         {
           "title": "Heim+Viladrich",
           "image": "/Assets/038.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Heim+Viladrich",
           "image": "/Assets/039.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Heim+Viladrich",
           "image": "/Assets/041.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Heim+Viladrich",
           "image": "/Assets/042.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Heim+Viladrich",
           "image": "/Assets/043.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Heim+Viladrich",
           "image": "/Assets/044.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Heim+Viladrich",
           "image": "/Assets/040.mp4",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P"
+          ]
         },
         {
           "title": "Heim+Viladrich",
           "image": "/Assets/045.mp4",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P"
+          ]
         }
       ]
     },
     {
       "title": "Fils Cara",
       "visible": true,
+      "project_view": true,
+      "description": "",
+      "credits": [],
       "images": [
         {
           "title": "Fils Cara Mayday",
           "image": "/Assets/046.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Fils Cara Mayday",
           "image": "/Assets/047.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Fils Cara Porco Dio",
           "image": "/Assets/048.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Fils Cara La Boule Noire",
           "image": "/Assets/049.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Fils Cara Mayday",
           "image": "/Assets/050.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Fils Cara La Boule Noire",
           "image": "/Assets/051.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Fils Cara",
           "image": "/Assets/052.jpg",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
         },
         {
           "title": "Fils Cara Porco Dio",
           "image": "/Assets/053.mp4",
-          "orientation": "portrait"
+          "size": "L_P",
+          "sizes": [
+            "S_P"
+          ]
         }
       ]
     }
-  ]
+  ],
+  "fillers": []
 }

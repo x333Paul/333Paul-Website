@@ -4,7 +4,7 @@
   font-family: "AvantGarde";
   src: url("../Assets/ITC-AvantGarde.woff2") format("woff2"), url("../Assets/ITC-AvantGarde.woff") format("woff");
   font-weight: 500;
-  font-display: swap;
+  font-display: block;   /* jamais de texte dans une police de secours : on attend la vraie (18 Ko, préchargée) */
 }
 
 :root {
@@ -20,6 +20,8 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* textes masqués tant que la police n'est pas prête (au plus 3 s, voir index.html) */
+html:not(.fonts) .info, html:not(.fonts) .foot { visibility: hidden; }
 html, body { height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone à l'horizontale : pas de texte grossi automatiquement */
 body {
@@ -40,7 +42,7 @@ a { color: inherit; text-decoration: none; }
 .t-light { color: var(--grey); }   /* deux teintes de texte seulement : #333 et #999 */
 
 @media (hover: hover) and (pointer: fine) {
-  .info a { transition: color 250ms var(--soft); }
+  .info a { transition: color 250ms var(--soft), opacity var(--ln-dur, 250ms) var(--cubic); }
   .info a:hover { color: var(--anthracite); }
 }
 
@@ -112,18 +114,79 @@ a:focus-visible, button:focus-visible { outline: none; text-decoration: underlin
 .stage .media > * { pointer-events: none; }   /* le clic vise toujours le cadre, même si l'image change pendant la pression */
 body[data-view="carousel"] .stage,
 body[data-view="to-carousel"] .stage,
-body[data-view="to-flicker"] .stage { visibility: hidden; }
+body[data-view="to-flicker"] .stage,
+body[data-view$="project"] .stage { visibility: hidden; }
 
 /* Vue 02 */
 .track-wrap { position: fixed; inset: 0; visibility: hidden; touch-action: none; }   /* le glissé au doigt pilote le carrousel */
 body[data-view="carousel"] .track-wrap,
 body[data-view="to-carousel"] .track-wrap,
-body[data-view="to-flicker"] .track-wrap { visibility: visible; }
+body[data-view="to-flicker"] .track-wrap,
+body[data-view$="project"] .track-wrap { visibility: visible; }
 .track { position: absolute; left: 0; top: 0; height: 0; }
-.track .media { top: 0; cursor: pointer; translate: 0 0; transition: translate 250ms var(--soft); }
+.track .card { position: absolute; top: 0; cursor: pointer; will-change: transform; }
+.card > .media { left: 0; top: 0; width: 100%; height: 100%; translate: 0 0; transition: translate 250ms var(--soft); }
 /* vue 02 : l'image survolée se soulève légèrement (le titre suit l'image survolée) */
-.track .media.lift { translate: 0 -8px; }
+.card.lift > .media { translate: 0 -8px; }
+/* … et, pour une image de projet, dévoile la page suivante derrière elle, comme la tranche d'un dépliant :
+   même forme que la couverture, 16 px plus étroite (Figma : 332 pour 348), qui dépasse de 7 px en bas */
+.card .page {
+  position: absolute; inset: 0; border-radius: var(--radius); overflow: hidden; background: var(--placeholder);
+  transform-origin: 50% 100%; opacity: 0; translate: 0 0; scale: var(--s1, 0.99);
+  transition: translate 250ms var(--soft), opacity 250ms var(--soft);
+}
+/* l'ombre est portée par l'image de devant, sur la page de derrière */
+.card.openable > .media { box-shadow: 0 2px 10px rgba(0, 0, 0, 0); transition: translate 250ms var(--soft), box-shadow 250ms var(--soft); }
+.card.openable.lift > .media { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
+.card .page img, .card .page video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card.lift .page { opacity: 1; translate: 0 -1px; }
 .media { will-change: transform; }
+
+/* ---------- Vue 03 : projet ---------- */
+#info { transition: opacity 250ms var(--cubic); }
+body[data-view$="project"] #info { opacity: 0; pointer-events: none; }
+.proj, .pfeed, .pnav { visibility: hidden; }
+body[data-view$="project"] .proj, body[data-view$="project"] .pfeed { visibility: visible; }
+.proj .ln { display: block; }
+.proj .ptitle:focus { outline: none; }   /* focus posé par le script pour les lecteurs d'écran, pas un focus clavier */
+.proj .toggle { opacity: 0; transition: opacity var(--ln-dur, 250ms) var(--cubic), transform 150ms var(--close); }
+.proj .toggle.on { opacity: 1; }
+
+.pfeed { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.pfeed .layer { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
+.pfeed .media { z-index: 0; }
+.pfeed .media:first-child { z-index: 1; }
+
+/* haut à droite : « × » ; à sa gauche, le compteur (variante b) puis « Next » à la fin du projet */
+.pnav {
+  position: fixed; z-index: 10; top: 33px; right: 28px;
+  display: flex; align-items: flex-start; gap: 16px;
+  opacity: 0; transition: opacity 250ms var(--cubic);
+}
+body[data-view="project"] .pnav { visibility: visible; opacity: 1; }
+.pnav button { background: none; border: 0; font: inherit; line-height: 1.2; cursor: pointer; padding: 8px; margin: -8px; }
+.pnav p, .pnav button { text-box: trim-both cap alphabetic; }
+.pnav .slot { position: relative; display: grid; justify-items: end; }
+.pnav .slot > * { grid-area: 1 / 1; transition: opacity 250ms var(--cubic), color 250ms var(--soft); white-space: nowrap; }
+.pcount { pointer-events: none; }
+.pnext { opacity: 0; pointer-events: none; color: var(--grey); }
+body.pend .pnext { opacity: 1; pointer-events: auto; }
+body.pend .pcount, body.pswap .pcount { opacity: 0; }
+.pclose { color: var(--anthracite); transition: transform 150ms var(--close); }
+.pclose:active, .pnext:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) { .pnext:hover { color: var(--anthracite); } }
+
+/* aperçu du projet suivant : monte en bas de l'écran, se soulève au survol sans atteindre le © */
+.peek {
+  position: fixed; z-index: 6; top: 100%; cursor: pointer;
+  translate: 0 2px; visibility: hidden;
+  transition: translate var(--desc-dur, 500ms) var(--desc-ease, ease), visibility 0s linear var(--desc-dur, 500ms);
+}
+.peek::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px; }   /* zone de survol plus confortable */
+.peek .media { left: 0; top: 0; width: 100%; height: 100%; transition: translate 250ms var(--soft); }
+body[data-view="project"] .peek.on { translate: 0 calc(-1 * var(--peek, 16px)); visibility: visible; transition: translate var(--desc-dur, 500ms) var(--desc-ease, ease), visibility 0s; }
+.peek.instant-off { transition: none !important; }
+@media (hover: hover) and (pointer: fine) { .peek.on:hover .media { translate: 0 -8px; } }
 
 /* ---------- Footer ---------- */
 .foot {
@@ -162,16 +225,26 @@ html.m .feed {
 html.m .feed .spacer { flex: none; width: 1px; }
 html.m .feed .media {
   position: relative; flex: none;
-  content-visibility: auto;          /* les images hors écran ne coûtent rien pendant les transitions */
   transition: opacity 250ms var(--cubic);   /* fondu unique : 250 ms, courbe de la description */
 }
 html.m body[data-desc="open"] .feed .media, html.m body[data-desc="closing"] .feed .media { opacity: var(--dim, 0.05); }
 html.m body.isolated .feed .media:not(.focus) { opacity: var(--dim, 0.05); }
 
 /* footer : © seul ; nom du projet seulement quand une image est isolée */
-html.m .foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 20; }
+html.m .foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 20; }
 html.m .pname { visibility: hidden; }
 html.m body.isolated .pname { visibility: visible; }
 
 html.m:has(body.isolated) { overscroll-behavior: none; }
 
+/* ---------- Mobile : vue projet ---------- */
+html.m .pfeed { z-index: 15; }
+html.m .pfeed .media { transition: opacity 250ms var(--cubic); }
+html.m body[data-pdesc="open"] .pfeed .media { opacity: var(--dim, 0.05); }   /* panneau ouvert : images à 5 %, comme la description */
+html.m body[data-view$="project"] .feed { pointer-events: none; }
+html.m .pnav { top: calc(env(safe-area-inset-top, 0px) + 28px); right: 28px; z-index: 21; }
+html.m .pnav button { padding: 16px; margin: -16px; }   /* cibles tactiles ~44 px */
+html.m .pnav .slot { margin-right: 0; }
+html.m .pfeed .pback { position: absolute; inset: 0; background: #fff; opacity: 0; }   /* fond blanc : rien du feed derrière le projet */
+html.m .pfeed .ppeek { pointer-events: auto; cursor: pointer; }
+html.m .proj { right: auto; max-width: calc(100% - 120px); }   /* laisse la place à « Next  × » */

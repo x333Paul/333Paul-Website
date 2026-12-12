@@ -47,15 +47,17 @@ function springEasing(k, c) {
 
 /* ---------- Ordre et tailles ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
-// orientation fixe par image ; taille tirée au hasard dans son orientation, jamais la même que la voisine
-const SIZE_SETS = { P: ['S_P', 'M_P', 'L_P'], L: ['M_L', 'L_L'] };
-const orientationOf = r => (r > 1 ? 'L' : 'P');
+// Tailles (Pages CMS) : une taille principale (toujours utilisée dans la vue projet, où elle donne le ratio)
+// + des tailles secondaires possibles dans le carrousel. À chaque tour, une taille est tirée parmi elles,
+// jamais la même que la voisine.
+const SIZE_KEYS = ['S_P', 'M_P', 'L_P', 'M_L', 'L_L'];
+const SIZE_RATIO = { S_P: 3 / 4, L_P: 3 / 4, M_P: 1, M_L: 3 / 2, L_L: 3 / 2 };   // largeur / hauteur
 function pickSizes(list, prevSize, wrap) {
   let last = prevSize;
   list.forEach((it, i) => {
-    // vidéos : toujours en 3:4, jamais rognées en carré (M_P)
-    let opts = SIZE_SETS[orientationOf(it.ratio)].filter(s => s !== last && !(s === 'M_P' && isVideo(it.src)));
+    let opts = it.allowed.filter(s => s !== last);
     if (wrap && i === list.length - 1) { const o2 = opts.filter(s => s !== list[0].size); if (o2.length) opts = o2; }
+    if (!opts.length) opts = it.allowed;          // une seule taille possible : tant pis pour la règle des voisines
     it.size = opts[Math.random() * opts.length | 0];
     last = it.size;
   });
@@ -65,11 +67,21 @@ function pickSizes(list, prevSize, wrap) {
 /* ---------- Médias ---------- */
 const isVideo = p => /\.(mp4|mov|webm)$/i.test(p);
 // prévisualisation (raw.githack.com) : contenu et médias relus en direct sur la branche GitHub, sans cache
+// (la branche ou le commit est lu dans l'adresse githack : …/x333Paul/333Paul-Website/<branche ou commit>/index.html)
 const BASE = /githack\.com$/.test(location.hostname)
-  ? 'https://raw.githubusercontent.com/x333Paul/333Paul-Website/claude/project-thread-te81xy/' : '';
+  ? 'https://raw.githubusercontent.com/' + location.pathname.split('/').slice(1, -1).join('/') + '/' : '';
 const local = p => BASE + String(p || '').replace(/^\//, '');      // chemins relatifs : marche sur 333paul.com comme en prévisualisation
 const stem = p => local(p).split('/').pop().replace(/\.[^.]+$/, '');
 // version web générée par scripts/optimize_media.py ; si elle n'existe pas encore, on retombe sur l'original
+// miniature floutée (web/placeholders.json) : posée en fond de l'image, elle remplace le gris le temps du chargement
+let PH = {};
+const phOf = src => { const p = PH[stem(src).replace(/^.*\//, '')]; return p && p.d; };
+function withPlaceholder(n, src) {
+  const d = phOf(src);
+  if (d) n.style.background = `center / cover no-repeat url("${d}")`;
+}
+// lazy : l'image ne passe qu'après celles de l'écran (priorité basse), mais elle se charge quand même tout de suite :
+// en défilant, on ne tombe jamais sur une image vide
 function mediaNode(item, cssW, { lazy = false } = {}) {
   if (isVideo(item.src)) {
     const v = document.createElement('video');
@@ -79,20 +91,71 @@ function mediaNode(item, cssW, { lazy = false } = {}) {
     v.src = `${BASE}web/${stem(item.src)}-1080.mp4`;
     v.addEventListener('error', () => { if (!v.dataset.fb) { v.dataset.fb = 1; v.src = local(item.src); } }, { once: true });
     v.setAttribute('aria-label', item.title);
+    withPlaceholder(v, item.src);
     return v;
   }
   const img = new Image();
   img.alt = item.title; img.draggable = false; img.decoding = 'async';
-  if (lazy) img.loading = 'lazy';
+  if (lazy) img.fetchPriority = 'low';
+  withPlaceholder(img, item.src);
   if (/\.gif$/i.test(item.src)) { img.src = local(item.src); return img; }
   const s = stem(item.src);
-  img.sizes = Math.round(cssW) + 'px';
-  img.srcset = `${BASE}web/${s}-800.webp 800w, ${BASE}web/${s}-1600.webp 1600w`;
+  // densité plafonnée à 2× : sur un écran 3× la différence ne se voit pas sur des photos, le poids si (≈ ×2)
+  img.sizes = Math.round(cssW * Math.min(1, 2 / (devicePixelRatio || 1))) + 'px';
+  img.srcset = `${BASE}web/${s}-800.webp 800w, ${BASE}web/${s}-1200.webp 1200w, ${BASE}web/${s}-1600.webp 1600w`;
   img.src = `${BASE}web/${s}-1600.webp`;
   img.addEventListener('error', () => { if (!img.dataset.fb) { img.dataset.fb = 1; img.removeAttribute('srcset'); img.src = local(item.src); } });
   return img;
 }
 const mediaReady = n => n.tagName === 'VIDEO' ? n.readyState >= 2 : (n.complete && n.naturalWidth > 0);
+
+
+/* ---------- Vue projet : outils communs desktop + mobile ---------- */
+function projectOrder(data) {
+  const imgs = data.project.images, first = imgs.find(im => im.id === data.id) || imgs[0];
+  return [first, ...imgs.filter(im => im !== first)];
+}
+
+/* Accessibilité de la vue projet : derrière elle, rien ne prend le focus ni n'est lu ;
+   le focus va sur le titre du projet (lu par les lecteurs d'écran), puis revient à la page à la fermeture */
+function projectA11y(on) {
+  ['info', 'stage', 'trackWrap', 'feed'].forEach(id => { const el = document.getElementById(id); if (el) el.inert = on; });
+  if (on) { const t = document.querySelector('.proj .ptitle'); if (t) t.focus({ preventScroll: true }); }
+  else if (document.activeElement && document.activeElement.closest('.proj, .pnav')) document.activeElement.blur();
+}
+
+/* Animation pilotée par un ressort : fn(k) avec k de 0 à 1 (dépassement compris) */
+function springRun(k, c, fn, { instant = false } = {}) {
+  return new Promise(res => {
+    const sp = springSampler(k, c), t0 = performance.now();
+    fn(0);
+    const frame = now => {
+      const t = REDUCE || instant ? sp.dur : now - t0;
+      fn(sp.at(t));
+      if (t < sp.dur) requestAnimationFrame(frame); else { fn(1); res(); }
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+const lerp = (a, b, k) => a + (b - a) * k;
+// Couverture déjà chargée : on la reprend telle quelle (pas de clignotement pendant le zoom),
+// puis la version à la bonne taille la remplace dès qu'elle est prête.
+function seedFrom(target, srcMedia) {
+  const n = srcMedia && srcMedia.querySelector('img');
+  const hi = target.firstChild;
+  if (!n || !mediaReady(n) || !hi || hi.tagName !== 'IMG') return;
+  const tmp = new Image(); tmp.src = n.currentSrc || n.src; tmp.alt = n.alt; tmp.draggable = false;
+  target.replaceChild(tmp, hi);
+  (hi.decode ? hi.decode() : Promise.reject()).then(() => { if (tmp.parentNode === target) target.replaceChild(hi, tmp); }).catch(() => {
+    hi.addEventListener('load', () => { if (tmp.parentNode === target) target.replaceChild(hi, tmp); }, { once: true });
+  });
+}
+
+const loaded = (n, ms) => !n || mediaReady(n) ? Promise.resolve() : Promise.race([
+  new Promise(r => { n.addEventListener('load', r, { once: true }); n.addEventListener('loadeddata', r, { once: true }); n.addEventListener('error', r, { once: true }); }),
+  new Promise(r => setTimeout(r, ms)),
+]);
 
 /* ---------- Contenu ---------- */
 let IMAGES = [];
@@ -102,12 +165,42 @@ async function getJSON(url) {
   if (!r.ok) throw new Error(url + ' ' + r.status);
   return r.json();
 }
-function toImages(projects) {
+const slugify = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// ancien format (orientation seule) toléré : portrait = L_P (+ S_P, M_P), paysage = L_L (+ M_L)
+function sizesOf(im) {
+  const vid = isVideo(im.image);
+  let size = SIZE_KEYS.includes(im.size) ? im.size : (im.orientation === 'paysage' ? 'L_L' : 'L_P');
+  let more = Array.isArray(im.sizes) ? im.sizes : (typeof im.sizes === 'string' && im.sizes ? [im.sizes] : null);
+  if (!more) more = im.orientation === 'paysage' ? ['M_L'] : (vid ? ['S_P'] : ['S_P', 'M_P']);
+  const allowed = [...new Set([size, ...more.filter(k => SIZE_KEYS.includes(k))])];
+  return { size, allowed, ratio: SIZE_RATIO[size] };
+}
+let PROJECTS = [];
+function toImages(content) {
   const list = [];
-  (projects.projects || []).filter(p => p.visible !== false).forEach(p => (p.images || []).forEach((im, k) => {
+  PROJECTS = [];
+  (content.projects || []).filter(p => p.visible !== false).forEach(p => {
+    const proj = {
+      title: p.title || '', slug: slugify(p.title), description: (p.description || '').trim(),
+      // crédits : noms avec lien facultatif (l'ancien format, simple texte, reste lu)
+      credits: (p.credits || []).filter(c => c && c.role).map(c => ({ role: c.role,
+        names: (Array.isArray(c.names) ? c.names : [c.names]).filter(Boolean)
+          .map(n => typeof n === 'string' ? { name: n, url: '' } : { name: n.name || '', url: (n.url || '').trim() }).filter(n => n.name) })),
+      images: [],
+    };
+    (p.images || []).forEach((im, k) => {
+      if (!im || !im.image) return;
+      const it = { id: `${p.title}-${k}`, title: (im.title && im.title.trim()) || p.title, src: im.image, ...sizesOf(im) };
+      // « Vue projet » décochée sur le projet : ses images sont des fillers (pas cliquables)
+      if (p.project_view !== false && im.in_project !== false) { it.project = proj; proj.images.push(it); }
+      list.push(it);
+    });
+    if (proj.images.length) { proj.index = PROJECTS.length; PROJECTS.push(proj); }
+  });
+  (content.fillers || []).forEach((im, k) => {
     if (!im || !im.image) return;
-    list.push({ id: `${p.title}-${k}`, title: (im.title && im.title.trim()) || p.title, src: im.image, ratio: im.orientation === 'paysage' ? 1.5 : 0.75 });
-  }));
+    list.push({ id: `filler-${k}`, title: (im.title || '').trim(), src: im.image, ...sizesOf(im) });
+  });
   return list;
 }
 function renderInfo(infos) {
@@ -127,6 +220,8 @@ function renderInfo(infos) {
     infos.clients.map(cl => link(cl.url, `· ${esc(cl.name)}`, 'ln')).join('')}</p></div>`);
   const inner = document.querySelector('#more .more-inner');
   if (inner && groups.length) inner.innerHTML = groups.join('');
+  // description déjà ouverte à l'arrivée (posée dans le HTML) : les nouvelles lignes arrivent visibles
+  if (document.getElementById('info').dataset.open === 'true') document.querySelectorAll('#info .ln').forEach(l => l.classList.add('on'));
 }
 
 /* ---------- Email : copie, avec le même fondu que la description ---------- */
@@ -148,7 +243,9 @@ function bindEmail() {
 (async function boot() {
   document.getElementById('year').textContent = new Date().getFullYear();
   try {
-    const [projects, infos] = await Promise.all([getJSON('content/projects.json'), getJSON('content/infos.json')]);
+    const [projects, infos, ph] = await Promise.all([getJSON('content/projects.json'), getJSON('content/infos.json'),
+      getJSON('web/placeholders.json').catch(() => ({}))]);
+    PH = ph;
     IMAGES = toImages(projects);
     renderInfo(infos);
   } catch (e) { console.error(e); }

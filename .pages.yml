@@ -18,6 +18,7 @@ content:
     fields:
       - name: projects
         label: Projets
+        description: "L'ordre des projets ici = l'ordre du « Next » dans la vue projet. L'ordre des images = l'ordre dans la vue projet (l'image cliquée passe en premier)."
         type: object
         list:
           collapsible:
@@ -26,21 +27,56 @@ content:
         fields:
           - name: title
             label: Titre du projet
-            description: Sert à regrouper les images. Le site affiche le nom de chaque image, ou celui du projet si l'image n'a pas de nom.
+            description: Affiché en haut à gauche dans la vue projet, et sous les images du carrousel quand l'image n'a pas de nom.
             type: string
             required: true
           - name: visible
             label: Affiché sur le site
             type: boolean
             default: true
+          - name: project_view
+            label: Vue projet
+            description: "Décoché : les images du projet restent dans le flickering et le carrousel, mais ne sont pas cliquables (images « filler ») et le projet n'a pas de vue projet."
+            type: boolean
+            default: true
+          - name: description
+            label: Description
+            description: Facultative. Vide = pas de description dans la vue projet. Un retour à la ligne ici = un retour à la ligne sur le site.
+            type: text
+          - name: credits
+            label: Crédits
+            description: "Un bloc par rôle, dans l'ordre affiché (Lead by, Design team, Dev…)."
+            type: object
+            list:
+              collapsible:
+                summary: "{index}. {role}"
+            fields:
+              - name: role
+                label: Rôle
+                type: string
+                required: true
+              - name: names
+                label: Noms
+                type: object
+                list:
+                  collapsible:
+                    summary: "{name}"
+                fields:
+                  - name: name
+                    label: Nom
+                    type: string
+                    required: true
+                  - name: url
+                    label: Lien
+                    description: Facultatif (site, Instagram…). Vide = nom non cliquable.
+                    type: string
           - name: images
             label: Images
-            description: "La taille est tirée au hasard dans l'orientation choisie : une image paysage reste toujours en paysage, une portrait en portrait."
             type: object
             list:
               collapsible:
                 collapsed: false
-                summary: "{index}. {title} · {orientation}"
+                summary: "{index}. {title} · {size}"
             fields:
               - name: title
                 label: Nom de l'image affiché sur le site
@@ -53,17 +89,96 @@ content:
                 description: Image (jpg, png, webp, gif) ou vidéo (mp4). Une version allégée pour le web est créée automatiquement.
                 options:
                   extensions: [jpg, jpeg, png, webp, gif, mp4, mov, webm]
-              - name: orientation
-                label: Orientation
+              - name: size
+                label: Taille principale
+                description: "Toujours utilisée dans la vue projet (où elle donne le ratio : 3:4, carré ou 3:2), et possible dans le carrousel. Vidéo : jamais en carré, sauf si elle est exportée en carré."
                 type: select
                 required: true
-                default: portrait
+                default: L_P
                 options:
                   values:
-                    - value: portrait
-                      label: Portrait
-                    - value: paysage
-                      label: Paysage
+                    - value: S_P
+                      label: Portrait S (3:4)
+                    - value: L_P
+                      label: Portrait L (3:4)
+                    - value: M_P
+                      label: Carré M (1:1)
+                    - value: M_L
+                      label: Paysage M (3:2)
+                    - value: L_L
+                      label: Paysage L (3:2)
+              - name: sizes
+                label: Autres tailles dans le carrousel
+                description: "Tailles possibles en plus de la principale. À chaque tour du carrousel, le site tire une taille parmi toutes celles cochées (jamais la même que la voisine). Vide = toujours la taille principale."
+                type: select
+                options:
+                  multiple: true
+                  values:
+                    - value: S_P
+                      label: Portrait S (3:4)
+                    - value: L_P
+                      label: Portrait L (3:4)
+                    - value: M_P
+                      label: Carré M (1:1)
+                    - value: M_L
+                      label: Paysage M (3:2)
+                    - value: L_L
+                      label: Paysage L (3:2)
+      - name: fillers
+        label: Images libres
+        description: "Images « filler » sans projet : visibles dans le flickering et le carrousel, pas cliquables."
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{index}. {title} · {size}"
+        fields:
+          - name: title
+            label: Nom de l'image affiché sur le site
+            description: Affiché sous l'image dans le carrousel (peut rester vide).
+            type: string
+          - name: image
+            label: Image
+            type: image
+            required: true
+            description: Image (jpg, png, webp, gif) ou vidéo (mp4). Une version allégée pour le web est créée automatiquement.
+            options:
+              extensions: [jpg, jpeg, png, webp, gif, mp4, mov, webm]
+          - name: size
+            label: Taille principale
+            description: "Toujours utilisée dans la vue projet (où elle donne le ratio : 3:4, carré ou 3:2), et possible dans le carrousel. Vidéo : jamais en carré, sauf si elle est exportée en carré."
+            type: select
+            required: true
+            default: L_P
+            options:
+              values:
+                - value: S_P
+                  label: Portrait S (3:4)
+                - value: L_P
+                  label: Portrait L (3:4)
+                - value: M_P
+                  label: Carré M (1:1)
+                - value: M_L
+                  label: Paysage M (3:2)
+                - value: L_L
+                  label: Paysage L (3:2)
+          - name: sizes
+            label: Autres tailles dans le carrousel
+            description: "Tailles possibles en plus de la principale. À chaque tour du carrousel, le site tire une taille parmi toutes celles cochées (jamais la même que la voisine). Vide = toujours la taille principale."
+            type: select
+            options:
+              multiple: true
+              values:
+                - value: S_P
+                  label: Portrait S (3:4)
+                - value: L_P
+                  label: Portrait L (3:4)
+                - value: M_P
+                  label: Carré M (1:1)
+                - value: M_L
+                  label: Paysage M (3:2)
+                - value: L_L
+                  label: Paysage L (3:2)
 
   - name: infos
     label: Infos
