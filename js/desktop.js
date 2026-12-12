@@ -216,23 +216,23 @@ addEventListener('mousemove', e => { mouse = { x: e.clientX, y: e.clientY }; if 
 document.addEventListener('mouseleave', () => { mouse = null; updateHover(); });
 
 /* Aimant : scroll libre, ressort seulement à la fin */
-const snap = { target: 0, v: 0, raf: 0, last: 0 };
+const snap = { target: 0, v: 0, raf: 0, last: 0, item: null };
 let carMoving = false;
 function settle() { carMoving = false; updateHover(); }
 function snapTo(i, v0 = 0) {
   carMoving = true;
-  snap.target = posFor(i); snap.v = v0;
+  snap.item = items[i]; snap.target = posFor(i); snap.v = v0;
   cancelAnimationFrame(snap.raf); snap.last = performance.now();
   const step = now => {
     const dt = Math.min(0.032, (now - snap.last) / 1000); snap.last = now;
-    if (reduce) { pos = snap.target; render(); settle(); return; }
+    if (reduce) { pos = snap.target; snap.raf = 0; render(); settle(); return; }
     // sous-pas pour la stabilité
     for (let s = 0; s < 4; s++) {
       const a = -P.snapK * (pos - snap.target) - P.snapC * snap.v;
       snap.v += a * dt / 4; pos += snap.v * dt / 4;
     }
     render();
-    if (Math.abs(pos - snap.target) < 0.3 && Math.abs(snap.v) < 5) { pos = snap.target; render(); settle(); return; }
+    if (Math.abs(pos - snap.target) < 0.3 && Math.abs(snap.v) < 5) { pos = snap.target; snap.raf = 0; render(); settle(); return; }
     snap.raf = requestAnimationFrame(step);
   };
   snap.raf = requestAnimationFrame(step);
@@ -244,6 +244,14 @@ addEventListener('wheel', e => {
   if (view() !== 'carousel') return;
   e.preventDefault();
   if (descOpen()) return;                 // arrière-plan inactif pendant la lecture
+  // molette crantée : chaque cran vise l'image suivante (ou précédente) de la cible en cours, la vitesse est gardée
+  const n = wheelNotch(e);
+  if (n) {
+    clearTimeout(wheelTimer); captured = false; wheelV = 0; peakV = 0;
+    const from = snap.raf && snap.item ? items.indexOf(snap.item) : gi;
+    const to = Math.max(gi - 3, Math.min(gi + 3, from + n));   // une rotation rapide ne file pas trop loin devant
+    snapTo(to, snap.raf ? snap.v : 0); return;
+  }
   const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 16 : 1);
   const now = performance.now(), dt = Math.max(8, now - wheelT); wheelT = now;
   // après la capture, on ignore la traîne d'inertie du pad (sinon elle se bat avec l'aimant)
@@ -440,12 +448,12 @@ function renderFeed() {
 }
 
 /* Feed : aimant (mêmes valeurs que le carrousel : scroll libre, ressort 300/34 à la fin) */
-const fsnap = { target: 0, raf: 0, last: 0 };
+const fsnap = { target: 0, raf: 0, last: 0, i: 0 };
 let endTimer = 0;
 function feedSnapTo(i, v0 = 0) {
   return new Promise(res => {
     i = Math.max(0, Math.min(pv.L.ts.length - 1, i));
-    fsnap.target = pv.L.ts[i]; pv.v = v0;
+    fsnap.i = i; fsnap.target = pv.L.ts[i]; pv.v = v0;
     cancelAnimationFrame(fsnap.raf); fsnap.last = performance.now(); clearTimeout(endTimer);
     const done = () => { pv.s = fsnap.target; renderFeed(); fsnap.raf = 0; settled(); res(); };
     const step = now => {
@@ -506,6 +514,17 @@ addEventListener('wheel', e => {
   if (view() !== 'project' || pvBusy) return;
   const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
   const now = performance.now(), dt = Math.max(8, now - fWheelT); fWheelT = now;
+  // molette crantée : un cran = une image ; posé sur la dernière, un cran de plus fait venir « Next »
+  const n = wheelNotch(e);
+  if (n) {
+    clearTimeout(fIdle); fCaptured = false; fWheelV = 0; fPeak = 0;
+    const lastI = pv.L.ts.length - 1, moving = !!fsnap.raf;
+    const from = moving ? fsnap.i : pv.idx;
+    if (n > 0 && !moving && pv.idx === lastI && pv.s >= pv.L.ts[lastI] - 1) { showEnd(); return; }
+    const to = Math.max(0, Math.min(lastI, Math.max(pv.idx - 3, Math.min(pv.idx + 3, from + n))));
+    if (to !== from || !moving) feedSnapTo(to, moving ? pv.v : 0);
+    return;
+  }
   if (fCaptured) {
     if (dt < 120 && Math.abs(d) <= fLastAbs * 1.15 + 1) { fLastAbs = Math.abs(d); return; }
     fCaptured = false; fWheelV = 0; fPeak = 0;

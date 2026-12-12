@@ -18,6 +18,21 @@ const MOTION = {
   emailHoldMs: 1600,    // durée d'affichage de « copied to clipboard »
 };
 
+/* ---------- Molette crantée ----------
+   Souris à crans (Windows surtout) : un cran = une image, sans passer par le scroll libre.
+   Pad (Mac, Windows) et molettes libres / haute résolution gardent le scroll libre + aimant.
+   Renvoie +1 / -1 pour un cran, 0 sinon. Le type d'appareil est retenu jusqu'au prochain indice contraire. */
+let wheelKind = 'smooth', wheelLastT = 0;
+function wheelNotch(e) {
+  const now = performance.now(), gap = now - wheelLastT; wheelLastT = now;
+  const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX, a = Math.abs(d);
+  if (!a) return 0;
+  if (e.deltaMode) wheelKind = 'notch';                          // Firefox, en lignes
+  else if (a < 30) wheelKind = 'smooth';                         // petits pas : pad ou molette libre (un cran fait toujours 33 px ou plus)
+  else if (gap > 120) wheelKind = a >= 40 ? 'notch' : 'smooth';  // début de geste par un grand saut : souris (un pad démarre toujours doucement)
+  return wheelKind === 'notch' ? Math.sign(d) : 0;               // sinon, même appareil que l'évènement d'avant
+}
+
 /* ---------- Ressorts ---------- */
 function springSampler(k, c) {
   const dt = 1 / 1000, xs = [0];
