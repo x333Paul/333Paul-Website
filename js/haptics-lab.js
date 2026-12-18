@@ -10,9 +10,9 @@
     scroll: 'Scroll : image qui passe', snap: 'Scroll : aimant qui cale', open: 'Ouverture projet',
     swipe: 'Projet : image suivante', edge: 'Projet : bout atteint', next: 'Projet suivant',
     close: 'Fermeture ×', info: '+ / −', email: 'Email copié',
+    grant: 'iPhone : fenêtre après le geste (ms)',
   };
-  const IOS_TAP = { open: 1, next: 1, close: 1, info: 1, email: 1 };   // ce qui peut vibrer sur iPhone
-  const device = IS_IOS ? 'iPhone : taps seulement, intensité unique (durées ignorées), rien pendant le scroll.'
+  const device = IS_IOS ? 'iPhone : taps à coup sûr. Le reste (scroll, image suivante…) seulement juste après le geste du doigt, si ton iOS le permet (« fenêtre après le geste »). Une seule intensité : un motif 8,60,14 = deux tac.'
     : navigator.vibrate ? 'Android : tout est actif, durées en ms (motif : 8,60,14 = vibre, pause, vibre).'
     : 'Pas de vibration possible sur cet appareil (ordinateur, trackpad compris). Le journal montre ce qui partirait.';
 
@@ -33,9 +33,7 @@
   .hlab .hb { padding: 0 12px 12px; }
   .hlab .dev { color: #999; margin-bottom: 8px; }
   .hlab .row { display: grid; grid-template-columns: auto 1fr 58px 44px; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid #eee; }
-  .hlab .row.na { opacity: .35; }
   .hlab input[type=text] { font: inherit; width: 100%; padding: 4px 6px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #333; }
-  .hlab input[type=text]:disabled { color: #bbb; }
   .hlab button { font: inherit; color: #333; background: #f2f2f2; border: 0; border-radius: 6px; padding: 6px 8px; cursor: pointer; position: relative; }
   .hlab .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .hlab .log { color: #999; margin-top: 8px; min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -63,15 +61,16 @@
   });
 
   function rows() {
-    $('hlabRows').innerHTML = Object.keys(NAMES).map(k => `<div class="row${IS_IOS && !IOS_TAP[k] ? ' na' : ''}" data-k="${k}">
+    $('hlabRows').innerHTML = Object.keys(NAMES).filter(k => IS_IOS || k !== 'grant').map(k => `<div class="row" data-k="${k}">
       <input type="checkbox"${HAPTIC[k].on ? ' checked' : ''}><span>${NAMES[k]}</span>
-      <input type="text" inputmode="numeric" value="${fmt(HAPTIC[k].ms)}"${IS_IOS ? ' disabled' : ''}><button>Test</button></div>`).join('');
+      <input type="text" inputmode="numeric" value="${fmt(HAPTIC[k].ms)}">${k === 'grant' ? '<span></span>' : '<button>Test</button>'}</div>`).join('');
     $('hlabRows').querySelectorAll('.row').forEach(r => {
       const k = r.dataset.k, [cb, ms] = r.querySelectorAll('input'), bt = r.querySelector('button');
       cb.addEventListener('change', () => { HAPTIC[k].on = cb.checked; save(); });
-      ms.addEventListener('change', () => { HAPTIC[k].ms = parse(ms.value); ms.value = fmt(HAPTIC[k].ms); save(); });
+      ms.addEventListener('change', () => { HAPTIC[k].ms = k === 'grant' ? Math.min(3000, parseInt(ms.value, 10) || 0) : parse(ms.value); ms.value = fmt(HAPTIC[k].ms); save(); });
+      if (!bt) return;
       bt.addEventListener('click', () => haptic(k));
-      hapticTap(bt, k);   // iPhone : le bouton Test vibre comme le vrai élément
+      hapticTap(bt, k);   // iPhone : le tap sur Test vibre à coup sûr (un seul tac)
     });
   }
   rows();
@@ -91,7 +90,7 @@
   function note(t) { log.textContent = t; }
   let dotT = 0;
   hapticLog = (kind, how) => {
-    log.innerHTML = `<b>${NAMES[kind] || kind}</b> · ${how === 'ios' ? 'vibre (iPhone)' : how === 'none' ? 'rien sur cet appareil' : 'vibrate ' + fmt(HAPTIC[kind].ms)} · ${new Date().toLocaleTimeString()}`;
+    log.innerHTML = `<b>${NAMES[kind] || kind}</b> · ${how === 'ios' ? 'tap sur interrupteur (iPhone)' : how === 'grant' ? 'fenêtre après le geste (iPhone)' : how === 'none' ? 'rien' : 'vibrate ' + fmt(HAPTIC[kind].ms)} · ${new Date().toLocaleTimeString()}`;
     if (how !== 'none') dot.classList.add('hit'); clearTimeout(dotT); dotT = setTimeout(() => dot.classList.remove('hit'), 120);
   };
 })();

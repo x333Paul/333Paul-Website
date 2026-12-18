@@ -40,6 +40,7 @@ const HAPTIC_DEFAULTS = {
   close:  { on: true,  ms: 10 },           // fermeture du projet (×)
   info:   { on: true,  ms: 8 },            // + / − (description, panneau du projet)
   email:  { on: true,  ms: [8, 50, 8] },   // email copié
+  grant:  { on: true,  ms: 850 },          // iPhone seulement : durée de la « fenêtre après le geste » (voir iosHaptic)
 };
 const HAPTIC = (function () {
   const c = JSON.parse(JSON.stringify(HAPTIC_DEFAULTS));
@@ -51,10 +52,37 @@ let hapticLog = null, iosTapT = -1e9;   // le panneau de test s'y branche pour a
 // Android : vibre (sur iPhone, ne fait rien : ce sont les interrupteurs posés par hapticTap qui vibrent)
 function haptic(kind) {
   if (!hapticOn(kind)) return;
-  if (IS_IOS) { if (hapticLog && performance.now() - iosTapT > 800) hapticLog(kind, 'none'); return; }
+  if (IS_IOS) { iosHaptic(kind); return; }
   if (hapticLog) hapticLog(kind, navigator.vibrate ? 'vibrate' : 'none');
   if (!navigator.vibrate) return;
   try { navigator.vibrate(HAPTIC[kind].ms); } catch {}
+}
+/* iPhone, « fenêtre après le geste » (expérimental, appris sur le projet Danzo / librairie ios-vibrator-pro-max) :
+   juste après un vrai geste du doigt (fin de toucher, clic), Safari laisse encore un clic par script sur
+   l'interrupteur pendant un court instant. On en profite pour les vibrations qui suivent le geste :
+   image suivante du projet, aimant, images qui passent pendant l'élan du scroll. Hors de cette fenêtre, rien.
+   Selon la version d'iOS, Apple peut l'avoir fermée : dans ce cas il ne reste que les taps (hapticTap). */
+let iosGrantT = -1e9, iosSw = null;
+if (IS_IOS) ['touchend', 'click'].forEach(t => addEventListener(t, e => { if (e.isTrusted) iosGrantT = performance.now(); }, { capture: true, passive: true }));
+function iosPulse() {
+  if (!iosSw) {
+    const l = document.createElement('label'); iosSw = document.createElement('input');
+    iosSw.type = 'checkbox'; iosSw.setAttribute('switch', ''); iosSw.tabIndex = -1; iosSw.style.display = 'none';
+    l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;width:1px;height:1px;left:0;top:0;opacity:0;pointer-events:none';
+    const stop = e => e.stopPropagation();   // ces clics par script ne doivent jamais atteindre le site (fermer la description…)
+    l.addEventListener('click', stop); iosSw.addEventListener('click', stop);
+    l.appendChild(iosSw); document.body.appendChild(l); iosSw._l = l;
+  }
+  iosSw._l.click();
+}
+function iosHaptic(kind) {
+  const now = performance.now();
+  if (now - iosTapT < 800) return;                                   // le tap lui-même a déjà vibré
+  if (!HAPTIC.grant || !HAPTIC.grant.on || now - iosGrantT > HAPTIC.grant.ms) { if (hapticLog) hapticLog(kind, 'none'); return; }
+  // un motif [vibre, pause, vibre…] devient autant de « tac » (une seule intensité sur iPhone)
+  const m = [].concat(HAPTIC[kind].ms); let t = 0;
+  m.forEach((d, i) => { if (i % 2 === 0) { if (t) setTimeout(iosPulse, t); else iosPulse(); } t += d; });
+  if (hapticLog) hapticLog(kind, 'grant');
 }
 // iPhone : interrupteur invisible par-dessus el ; le tap du doigt le bascule (= la vibration), puis le clic
 // continue normalement vers el. `when` dit, au moment du toucher, si ce tap doit vibrer.
