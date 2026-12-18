@@ -1,0 +1,25 @@
+# Règles de cache pour Cloudflare Pages (ignoré par GitHub Pages).
+# Principe : les pages, le code et le contenu (JSON) sont toujours vérifiés à chaque visite,
+# pour que chaque modif faite dans Pages CMS se voie tout de suite.
+# Les médias, eux, restent dans le navigateur : au retour sur le site, ils s'affichent
+# sans être retéléchargés. Si une image est remplacée sous le même nom, le navigateur
+# montre l'ancienne au plus une journée, et va chercher la nouvelle en arrière-plan.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# versions web générées par « Optimiser les médias »
+/web/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+# originaux, favicon, image d'aperçu, police
+/Assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+# le contenu doit toujours être à jour
+/content/*
+  Cache-Control: no-cache
+/web/placeholders.json
+  ! Cache-Control
+  Cache-Control: no-cache
