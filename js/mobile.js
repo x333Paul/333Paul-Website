@@ -11,7 +11,6 @@ const SIZES = {
 const P = {
   startPct: 23,                    // le feed démarre à 23 % de la hauteur (place pour la description)
   magnetZone: 35,                  // aimant : capture si l'image est à moins de 35 % de sa hauteur du centre
-  haptic: 8,                       // vibration Android à chaque image qui passe le centre (ms)
   isoK: MOTION.baseK, isoC: MOTION.baseC, isoSwipe: 24,   // isolation : une image par geste
 };
 const reduce = REDUCE;
@@ -19,9 +18,7 @@ const root = document.documentElement;
 function applyVars() { if (spacer) spacer.style.height = Math.round(innerHeight * P.startPct / 100) + 'px'; }
 
 /* ---------- Retour haptique ----------
-   Android seulement (navigator.vibrate, après un premier tap). iOS n'offre aucune vibration au web. */
-function tick() { if (navigator.vibrate) { try { navigator.vibrate(P.haptic); } catch {} } }
-const tapHaptic = tick;
+   haptic(kind) et hapticTap(el, kind) : voir js/shared.js (Android : partout ; iPhone : taps seulement). */
 
 /* ---------- Données ---------- */
 const ORDER = shuffle(IMAGES.slice());   // tiré une fois par chargement
@@ -48,10 +45,12 @@ function appendBatch() {
     d.style.width = Math.round(s.w * k) + 'px'; d.style.height = Math.round(s.h * k) + 'px';
     d.appendChild(mediaNode(data, s.w * k, { lazy: true })); feed.appendChild(d);
     const it = { el: d, data }; items.push(it);
+    if (data.project) hapticTap(d, 'open', () => !inProject() && !descOpen());
     d.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - lastTouchTap > 700) onImageTap(it); });
     d.addEventListener('touchstart', e => { const t = e.touches[0]; d._p = { x: t.clientX, y: t.clientY, t: performance.now() }; }, { passive: true });
     d.addEventListener('touchend', e => {
-      const p0 = d._p; d._p = null; if (!p0) return; const t = e.changedTouches[0];
+      // iPhone : on attend le clic, sinon l'image se cache avant lui et l'interrupteur haptique ne vibre pas
+      const p0 = d._p; d._p = null; if (!p0 || IS_IOS) return; const t = e.changedTouches[0];
       if (Math.hypot(t.clientX - p0.x, t.clientY - p0.y) < 10 && performance.now() - p0.t < 500) { lastTouchTap = performance.now(); onImageTap(it); }
     }, { passive: true });
   });
@@ -72,7 +71,7 @@ function onImageTap(it) {
   if (inProject()) return;
   if (descOpen()) { closeDesc(); return; }
   if (!it.data.project) return;
-  tapHaptic();
+  haptic('open');
   openProject(it);
 }
 
@@ -99,7 +98,7 @@ function goTo(i) {
   setFocus(it); centerIdx = i;
   springScroll(centerTarget(it));
 }
-function stepIso(dir) { if (!focus) return; tick(); goTo(items.indexOf(focus) + dir); }
+function stepIso(dir) { if (!focus) return; haptic('scroll'); goTo(items.indexOf(focus) + dir); }
 
 let isoY = null;
 addEventListener('touchstart', e => { isoY = e.touches[0].clientY; }, { passive: true });
@@ -143,7 +142,7 @@ addEventListener('scroll', () => {
     if (scrollY + innerHeight * 3 > document.documentElement.scrollHeight) appendBatch();
     const c = centered();
     if (c !== centerIdx) {
-      if (centerIdx !== -1 && scrollY > 10) tick();   // un « tac » à chaque image qui passe le centre
+      if (centerIdx !== -1 && scrollY > 10) haptic('scroll');   // un « tac » à chaque image qui passe le centre
       centerIdx = c;
       if (focus && c >= 0 && !animating) setFocus(items[c]);
     }
@@ -163,7 +162,7 @@ function magnet() {
   const c = centered(); if (c < 0) return;
   const r = items[c].el.getBoundingClientRect(), off = r.top + r.height / 2 - innerHeight / 2;
   if (Math.abs(off) < 2 || Math.abs(off) > r.height * P.magnetZone / 100) return;
-  magnetBusy = true; springScroll(scrollY + off);   // même ressort que l'isolation (300/34), identique sur tous les téléphones
+  magnetBusy = true; haptic('snap'); springScroll(scrollY + off);   // même ressort que l'isolation (300/34), identique sur tous les téléphones
   setTimeout(() => { magnetBusy = false; }, 500);
 }
 
@@ -196,9 +195,12 @@ function closeDesc() { clearTimeout(introTimer); setOpen(false); }
 info.addEventListener('click', e => {
   if (e.target.closest('a')) return;               // les liens restent cliquables
   e.stopPropagation(); clearTimeout(introTimer);
-  if (!descOpen()) { if (focus) setFocus(null); tapHaptic(); }
+  if (!descOpen()) { if (focus) setFocus(null); }
+  haptic('info');
   setOpen(!descOpen());
 });
+// iPhone : le « + » et la phrase de description (sans lien) vibrent au tap
+hapticTap(toggleBtn, 'info'); hapticTap(info.querySelector(':scope > .t-main'), 'info');
 document.addEventListener('click', e => {
   if (e.target.closest('.info') || inProject()) return;
   if (descOpen()) { closeDesc(); return; }         // tap dans le vide : referme
@@ -248,6 +250,8 @@ function buildPanel(project) {
     + (more ? `<button class="toggle t-main" id="ptoggle" aria-expanded="false" aria-controls="pmore" aria-label="Project details"><span class="sym">+</span></button>` : '');
   proj.dataset.open = 'false'; body.dataset.pdesc = 'closed';
   const pm = $('pmore'); if (pm) pm.inert = true;
+  const canTap = () => inProject() && !pvBusy;
+  hapticTap($('ptoggle'), 'info', canTap); hapticTap(proj.querySelector('.ptitle'), 'info', canTap);
 }
 let pLn = [];
 function panelLines(on, all) {
@@ -280,7 +284,7 @@ function setPanelOpen(open) {
 }
 proj.addEventListener('click', e => {
   if (e.target.closest('a')) return;
-  e.stopPropagation(); if (inProject() && !pvBusy) { tapHaptic(); setPanelOpen(proj.dataset.open !== 'true'); }
+  e.stopPropagation(); if (inProject() && !pvBusy) { haptic('info'); setPanelOpen(proj.dataset.open !== 'true'); }
 });
 
 /* Feed du projet : carrousel HORIZONTAL (l'inverse du desktop, maquette RETRAVAIL MOBILE).
@@ -321,6 +325,7 @@ function buildFeed(project, order) {
     placeEl(peekEl, L.peekX, L.top, L.W, Math.round(L.W / im.ratio));
     peekEl.appendChild(mediaNode(im, L.W, { lazy: true })); layer.appendChild(peekEl);
     peekEl.addEventListener('click', e => { e.stopPropagation(); if (pv && pv.end) goNext(); });
+    hapticTap(peekEl, 'next', () => !!(pv && pv.end && !pvBusy));
   }
   pfeed.appendChild(layer);
   return { project, order, layer, els, peekEl, L, s: 0, v: 0, idx: 0, end: false };
@@ -364,14 +369,62 @@ function stepFeed(dir) {
   if (proj.dataset.open === 'true') { setPanelOpen(false); return; }
   const last = pv.L.ts.length - 1;
   if (dir > 0 && pv.end) { goNext(); return; }
-  if (dir > 0 && pv.idx === last) { showEnd(); return; }
-  if (dir < 0 && pv.end) { feedTo(last); return; }
+  if (dir > 0 && pv.idx === last) { if (pv.peekEl) haptic('swipe'); showEnd(); return; }
+  if (dir < 0 && pv.end) { haptic('swipe'); feedTo(last); return; }
   const to = Math.max(0, Math.min(last, pv.idx + dir));
-  if (to !== pv.idx) tick();
+  haptic(to !== pv.idx ? 'swipe' : 'edge');
   feedTo(to);
 }
 // gestes : le carrousel suit le doigt à l'horizontale, puis une image par geste (ressort de base 300/34)
 const pt = { x0: null, y0: 0, s0: 0, axis: null };
+
+/* iPhone : cran pendant le glissé (expérimental, repris de la librairie ios-vibrator-pro-max du projet Danzo).
+   Safari ne vibre que si le doigt bascule lui-même un interrupteur. Pendant un glissé dans le projet, un interrupteur
+   invisible est posé sous le doigt ; quand le glissé passe le seuil qui change d'image, on le place en travers
+   du trajet du doigt, qui le bascule : « tac ». Hors de ces instants, il est écarté du trajet (aucune bascule). */
+const hd = IS_IOS ? (() => {
+  const wrap = document.createElement('div'), clip = document.createElement('div'), sw = document.createElement('input');
+  wrap.className = 'hdrag'; wrap.setAttribute('aria-hidden', 'true');
+  sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.tabIndex = -1;
+  sw.style.cssText = 'all:revert;position:absolute;width:100%;height:100%;top:50%;left:50%;transform:translate(-50%,-50%);touch-action:none;margin:0';
+  clip.appendChild(sw); wrap.appendChild(clip); document.getElementById('main').appendChild(wrap);
+  const st = { x0: 0, y0: 0, x: 0, y: 0, until: 0, flip: false, on: false, over: false };
+  const rest = () => { clip.style.cssText = 'position:absolute;inset:0;overflow:hidden;opacity:0'; sw.checked = false; };
+  const place = () => {
+    const vib = performance.now() < st.until, s = 0.4, h = 31 * s, w = 70 * s;
+    const ang = (Math.atan2(st.y - st.y0, st.x - st.x0) * 180 / Math.PI + 360) % 360;
+    const left = (vib ? st.x0 : st.x) - w / 2, top = (vib ? st.y0 : st.y) - h / 2;
+    clip.style.cssText = `position:absolute;overflow:hidden;opacity:0;left:0;top:0;width:${w}px;height:${h}px;`
+      + `direction:${!vib || st.flip ? 'rtl' : 'ltr'};transform:translate(${left}px,${top}px) rotate(${ang}deg) translateX(${vib ? 0 : 50}px)`;
+  };
+  rest();
+  sw.addEventListener('click', e => e.stopPropagation());
+  wrap.addEventListener('touchstart', e => {
+    const t = e.touches[0]; st.x0 = st.x = t.clientX; st.y0 = st.y = t.clientY; st.until = 0; st.over = false; st.on = hapticOn('drag');
+    sw.disabled = !st.on;
+  }, { passive: true });
+  wrap.addEventListener('touchmove', e => {
+    if (!st.on) return;
+    const t = e.touches[0]; st.x = t.clientX; st.y = t.clientY; st.flip = !st.flip;
+    // seuil qui change d'image franchi (dans un sens ou dans l'autre) : un cran
+    const over = Math.abs(st.x - st.x0) >= HAPTIC.dragAt.ms;
+    if (over !== st.over) { st.over = over; st.until = performance.now() + HAPTIC.drag.ms; iosTapT = performance.now(); if (hapticLog) hapticLog('drag', 'ios'); }
+    place();
+  }, { passive: true });
+  wrap.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], moved = Math.hypot(t.clientX - st.x0, t.clientY - st.y0) > 10;
+    // tap sur l'aperçu du projet suivant (la couche le recouvre) : on le transmet
+    let peek = false;
+    if (!moved && pv && pv.end && pv.peekEl) { const b = pv.peekEl.getBoundingClientRect(); peek = t.clientX >= b.left && t.clientX <= b.right && t.clientY >= b.top && t.clientY <= b.bottom; }
+    if (peek) goNext();
+    // simple tap ailleurs : pas de « tac » (l'interrupteur est désactivé le temps du clic)
+    else if (!moved) { sw.disabled = true; setTimeout(() => { sw.disabled = false; }); }
+    rest(); requestAnimationFrame(rest);
+  }, { passive: true });
+  wrap.addEventListener('touchcancel', rest, { passive: true });
+  return { wrap, sw };
+})() : null;
+
 addEventListener('touchstart', e => {
   if (!inProject() || pvBusy || e.target.closest('.proj, .pnav')) return;
   cancelAnimationFrame(fs.raf); fs.raf = 0; clearTimeout(endTimer);
@@ -379,7 +432,8 @@ addEventListener('touchstart', e => {
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!inProject()) return;
-  e.preventDefault();                               // la page derrière ne bouge jamais
+  // la page derrière ne bouge jamais (sur l'interrupteur iPhone, Safari bloque déjà le scroll, et le laisser suivre le doigt)
+  if (!hd || e.target !== hd.sw) e.preventDefault();
   if (pt.x0 === null || pvBusy || proj.dataset.open === 'true') return;
   const dx = pt.x0 - e.touches[0].clientX, dy = pt.y0 - e.touches[0].clientY;
   if (!pt.axis && Math.hypot(dx, dy) > 6) pt.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
@@ -396,10 +450,10 @@ addEventListener('touchend', e => {
   if (axis !== 'x' || Math.abs(dx) < MPV.swipe) { feedToS(pt.s0); return; }
   if (proj.dataset.open === 'true') { setPanelOpen(false); return; }
   const last = pv.L.ts.length - 1;
-  if (wasEnd) { if (dx > 0) goNext(); else feedTo(last); return; }
-  if (dx > 0 && from === last) { if (pv.peekEl) feedToS(pv.L.endS); else feedTo(last); return; }
+  if (wasEnd) { if (dx > 0) goNext(); else { haptic('swipe'); feedTo(last); } return; }
+  if (dx > 0 && from === last) { if (pv.peekEl) { haptic('swipe'); feedToS(pv.L.endS); } else { haptic('edge'); feedTo(last); } return; }
   const to = Math.max(0, Math.min(last, from + (dx > 0 ? 1 : -1)));
-  if (to !== from) tick();
+  haptic(to !== from ? 'swipe' : 'edge');
   feedTo(to);
 }, { passive: true });
 // molette / pad (aperçu sur ordi) : un cran par geste
@@ -504,7 +558,7 @@ addEventListener('popstate', () => { pushed = false; if (pv && !location.hash) c
 async function goNext() {
   const np = nextProject();
   if (!np || pvBusy || !pv || !pv.peekEl) return;
-  pvBusy = true; cancelAnimationFrame(fs.raf); clearTimeout(endTimer); tick();
+  pvBusy = true; cancelAnimationFrame(fs.raf); clearTimeout(endTimer); haptic('next');
   const old = pv, s0 = old.s, s1 = old.L.peekX - MPV.pad;
   const nv = buildFeed(np, np.images.slice()); nv.from = null; nv.origin = old.origin;
   seedFrom(nv.els[0], old.peekEl);
@@ -520,8 +574,9 @@ async function goNext() {
   body.classList.remove('pswap');
   pvBusy = false; settled();
 }
-pclose.addEventListener('click', e => { e.stopPropagation(); tapHaptic(); requestClose(); });
+pclose.addEventListener('click', e => { e.stopPropagation(); if (pv && !pvBusy) haptic('close'); requestClose(); });
 pnext.addEventListener('click', e => { e.stopPropagation(); goNext(); });
+hapticTap(pclose, 'close', () => !!(pv && !pvBusy)); hapticTap(pnext, 'next', () => !!(pv && pv.end && !pvBusy));
 addEventListener('resize', () => {
   if (!pv || pvBusy) return;
   const end = pv.end;

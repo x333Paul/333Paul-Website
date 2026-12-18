@@ -18,6 +18,98 @@ const MOTION = {
   emailHoldMs: 1600,    // durée d'affichage de « copied to clipboard »
 };
 
+/* ---------- Retours haptiques (phase de test) ----------
+   Android (Chrome, Firefox…) : navigator.vibrate, partout : taps, images qui passent au scroll, ouverture…
+     (le navigateur ne vibre qu'après un premier tap sur la page).
+   iPhone (Safari 17.4+) : le web n'a qu'une seule vibration, celle de l'interrupteur <input switch>, et depuis
+     iOS 26.5 elle ne part plus par script : il faut que le doigt tape l'interrupteur lui-même. On pose donc un
+     interrupteur invisible sur les éléments tapables (principe de la librairie ios-haptics de tijnjh, MIT).
+     Conséquence : sur iPhone, taps seulement (une seule intensité), rien pendant le défilement.
+   Ordinateurs (trackpad du Mac compris) : aucun accès web au retour haptique.
+   Réglages : 333paul.com/?haptics ouvre un panneau de test (voir js/haptics-lab.js), gardé dans ce navigateur. */
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const HAPTIC_DEFAULTS = {
+  on: true,
+  //          actif     Android : durée (ms) ou motif [vibre, pause, vibre…]
+  scroll: { on: true,  ms: 6 },            // une image passe le centre (feed)
+  snap:   { on: false, ms: 10 },           // l'aimant cale une image au centre (fin du geste)
+  open:   { on: true,  ms: [8, 60, 14] },  // ouverture d'un projet (l'image s'agrandit)
+  swipe:  { on: true,  ms: 8 },            // image suivante dans la vue projet
+  edge:   { on: true,  ms: [5, 40, 5] },   // bout du projet : plus d'image de ce côté
+  next:   { on: true,  ms: 12 },           // projet suivant
+  close:  { on: true,  ms: 10 },           // fermeture du projet (×)
+  info:   { on: true,  ms: 8 },            // + / − (description, panneau du projet)
+  email:  { on: true,  ms: [8, 50, 8] },   // email copié
+  grant:  { on: true,  ms: 850 },          // iPhone seulement : durée de la « fenêtre après le geste » (voir iosHaptic)
+  drag:   { on: true,  ms: 120 },          // iPhone seulement : cran pendant le glissé dans un projet (durée pendant laquelle le doigt peut basculer l'interrupteur, voir mobile.js)
+  dragAt: { on: true,  ms: 12 },           // iPhone seulement : distance du doigt (px) qui déclenche ce cran
+};
+const HAPTIC = (function () {
+  const c = JSON.parse(JSON.stringify(HAPTIC_DEFAULTS));
+  try { const s = JSON.parse(localStorage.getItem('haptics-v2') || 'null'); if (s) for (const k in s) c[k] = typeof c[k] === 'object' ? { ...c[k], ...s[k] } : s[k]; } catch {}
+  return c;
+})();
+const hapticOn = kind => HAPTIC.on && !!(HAPTIC[kind] && HAPTIC[kind].on);
+let hapticLog = null, iosTapT = -1e9;   // le panneau de test s'y branche pour afficher ce qui part
+// Android : vibre (sur iPhone, ne fait rien : ce sont les interrupteurs posés par hapticTap qui vibrent)
+function haptic(kind) {
+  if (!hapticOn(kind)) return;
+  if (IS_IOS) { iosHaptic(kind); return; }
+  if (hapticLog) hapticLog(kind, navigator.vibrate ? 'vibrate' : 'none');
+  if (!navigator.vibrate) return;
+  try { navigator.vibrate(HAPTIC[kind].ms); } catch {}
+}
+/* iPhone, « fenêtre après le geste » (expérimental, appris sur le projet Danzo / librairie ios-vibrator-pro-max) :
+   juste après un vrai geste du doigt (fin de toucher, clic), Safari laisse encore un clic par script sur
+   l'interrupteur pendant un court instant. On en profite pour les vibrations qui suivent le geste :
+   image suivante du projet, aimant, images qui passent pendant l'élan du scroll. Hors de cette fenêtre, rien.
+   Selon la version d'iOS, Apple peut l'avoir fermée : dans ce cas il ne reste que les taps (hapticTap). */
+let iosGrantT = -1e9, iosSw = null;
+if (IS_IOS) ['touchend', 'click'].forEach(t => addEventListener(t, e => { if (e.isTrusted) iosGrantT = performance.now(); }, { capture: true, passive: true }));
+function iosPulse() {
+  if (!iosSw) {
+    const l = document.createElement('label'); iosSw = document.createElement('input');
+    iosSw.type = 'checkbox'; iosSw.setAttribute('switch', ''); iosSw.tabIndex = -1; iosSw.style.display = 'none';
+    l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;width:1px;height:1px;left:0;top:0;opacity:0;pointer-events:none';
+    const stop = e => e.stopPropagation();   // ces clics par script ne doivent jamais atteindre le site (fermer la description…)
+    l.addEventListener('click', stop); iosSw.addEventListener('click', stop);
+    l.appendChild(iosSw); document.body.appendChild(l); iosSw._l = l;
+  }
+  iosSw._l.click();
+}
+function iosHaptic(kind) {
+  const now = performance.now();
+  if (now - iosTapT < 800) return;                                   // le tap lui-même a déjà vibré
+  if (!HAPTIC.grant || !HAPTIC.grant.on || now - iosGrantT > HAPTIC.grant.ms) { if (hapticLog) hapticLog(kind, 'none'); return; }
+  // un motif [vibre, pause, vibre…] devient autant de « tac » (une seule intensité sur iPhone)
+  const m = [].concat(HAPTIC[kind].ms); let t = 0;
+  m.forEach((d, i) => { if (i % 2 === 0) { if (t) setTimeout(iosPulse, t); else iosPulse(); } t += d; });
+  if (hapticLog) hapticLog(kind, 'grant');
+}
+// iPhone : interrupteur invisible par-dessus el ; le tap du doigt le bascule (= la vibration), puis le clic
+// continue normalement vers el. `when` dit, au moment du toucher, si ce tap doit vibrer.
+function hapticTap(el, kind, when) {
+  if (!IS_IOS || !el || el.querySelector(':scope > [data-haptic]')) return;
+  const label = document.createElement('label'), sw = document.createElement('input');
+  label.setAttribute('data-haptic', kind); label.setAttribute('aria-hidden', 'true');
+  label.style.cssText = 'position:absolute;inset:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;z-index:1';
+  sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.tabIndex = -1;
+  // jamais sous le doigt (sinon Safari bloque le défilement qui démarre dessus)
+  sw.style.cssText = 'position:absolute;width:1px;height:1px;margin:0;visibility:hidden';
+  sw.addEventListener('click', e => e.stopPropagation());   // le clic recopié sur l'interrupteur ne repart pas vers el
+  label.addEventListener('touchstart', () => {
+    const ok = hapticOn(kind) && (!when || when());
+    sw.disabled = !ok;
+    if (ok) { iosTapT = performance.now(); if (hapticLog) hapticLog(kind, 'ios'); }
+  }, { passive: true });
+  label.appendChild(sw);
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  el.appendChild(label);
+}
+if (/[?&]haptics\b/.test(location.search) || localStorage.getItem('haptics-lab')) {
+  addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/haptics-lab.js'; document.body.appendChild(s); });
+}
+
 /* ---------- Molette crantée ----------
    Souris à crans (Windows surtout) : un cran = une image, sans passer par le scroll libre.
    Pad (Mac, Windows) et molettes libres / haute résolution gardent le scroll libre + aimant.
@@ -242,12 +334,18 @@ function renderInfo(infos) {
 /* ---------- Email : copie, avec le même fondu que la description ---------- */
 function bindEmail() {
   const a = document.getElementById('email'); if (!a) return;
+  const tapEmail = () => hapticTap(a, 'email', () => !a.classList.contains('copied'));   // iPhone (le texte remplacé l'efface : reposé à chaque fois)
+  tapEmail();
   a.addEventListener('click', e => {
-    e.preventDefault(); e.stopPropagation();
+    // tap sur l'interrupteur iPhone : ne pas annuler le clic, sinon l'interrupteur ne bascule pas (pas de vibration) ;
+    // c'est lui qui reçoit le clic, le lien « # » ne s'ouvre donc pas
+    if (!e.target.closest('[data-haptic]')) e.preventDefault();
+    e.stopPropagation();
     if (a.classList.contains('copied')) return;          // ni nouveau clic ni survol pendant le message
+    haptic('email');
     try { navigator.clipboard.writeText(a.dataset.email || '').catch(() => {}); } catch {}
     const D = REDUCE ? 0 : MOTION.fadeMs;
-    const swap = (text, done) => { a.classList.add('out'); setTimeout(() => { a.textContent = text; a.classList.remove('out'); if (done) done(); }, D); };
+    const swap = (text, done) => { a.classList.add('out'); setTimeout(() => { a.textContent = text; tapEmail(); a.classList.remove('out'); if (done) done(); }, D); };
     a.setAttribute('aria-live', 'polite');
     a.classList.add('copied'); swap('copied to clipboard');
     clearTimeout(a._t); a._t = setTimeout(() => swap('Email', () => a.classList.remove('copied')), D + MOTION.emailHoldMs);

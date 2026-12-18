@@ -247,4 +247,7 @@ html.m .pnav button { padding: 16px; margin: -16px; }   /* cibles tactiles ~44 p
 html.m .pnav .slot { margin-right: 0; }
 html.m .pfeed .pback { position: absolute; inset: 0; background: #fff; opacity: 0; }   /* fond blanc : rien du feed derrière le projet */
 html.m .pfeed .ppeek { pointer-events: auto; cursor: pointer; }
+/* iPhone : couche du cran pendant le glissé (invisible), au-dessus des images du projet, sous le panneau et « Next × » */
+html.m .hdrag { position: fixed; inset: 0; z-index: 16; display: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+html.m body[data-view="project"] .hdrag { display: block; }
 html.m .proj { right: auto; max-width: calc(100% - 120px); }   /* laisse la place à « Next  × » */
