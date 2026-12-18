@@ -10,7 +10,6 @@ const SIZES = {
 /* ---------- Réglages (valeurs validées) ---------- */
 const P = {
   startPct: 23,                    // le feed démarre à 23 % de la hauteur (place pour la description)
-  magnetZone: 35,                  // aimant : capture si l'image est à moins de 35 % de sa hauteur du centre
   isoK: MOTION.baseK, isoC: MOTION.baseC, isoSwipe: 24,   // isolation : une image par geste
 };
 const reduce = REDUCE;
@@ -79,13 +78,13 @@ function onImageTap(it) {
    avec le même ressort que l'aimant du desktop (300/34). */
 let anim = 0, animating = false;
 function centerTarget(it) { const r = it.el.getBoundingClientRect(); return scrollY + r.top + r.height / 2 - innerHeight / 2; }
-function springScroll(to) {
+function springScroll(to, v0 = 0, K = P.isoK, C = P.isoC) {
   cancelAnimationFrame(anim);
   if (reduce) { scrollTo(0, to); return; }
-  let x = scrollY, v = 0, last = performance.now(); animating = true;
+  let x = scrollY, v = v0, last = performance.now(); animating = true;
   const step = now => {
     let dt = Math.min(0.032, (now - last) / 1000); last = now;
-    while (dt > 0) { const h = Math.min(dt, 1 / 240); v += (-P.isoK * (x - to) - P.isoC * v) * h; x += v * h; dt -= h; }
+    while (dt > 0) { const h = Math.min(dt, 1 / 240); v += (-K * (x - to) - C * v) * h; x += v * h; dt -= h; }
     scrollTo(0, x);
     if (Math.abs(x - to) < 0.5 && Math.abs(v) < 5) { scrollTo(0, to); animating = false; return; }
     anim = requestAnimationFrame(step);
@@ -149,20 +148,31 @@ addEventListener('scroll', () => {
   });
 }, { passive: true });
 
-/* Défilement natif (comme le site actuel) + aimant doux une fois le geste fini :
-   si une image est proche du centre quand tout s'arrête, elle s'y cale. */
-let fingers = 0, idleT = 0, magnetBusy = false;
+/* Défilement natif (comme le site actuel) + aimant une fois le doigt levé :
+   dès que l'élan ralentit (TUNE.magSpeed), ou au plus tard quand tout s'arrête (TUNE.magDelay),
+   l'image la plus proche du centre s'y cale, en reprenant la vitesse du scroll (pas d'à-coup).
+   Réglages dans le panneau de test (?haptics), valeurs par défaut dans TUNE_DEFAULTS (js/shared.js). */
+let fingers = 0, idleT = 0, magnetBusy = false, liftT = -1e9, sv = 0, svY = scrollY, svT = performance.now();
 addEventListener('touchstart', e => { fingers = e.touches.length; magnetBusy = false; if (animating && !focus) { cancelAnimationFrame(anim); animating = false; } }, { passive: true });
-addEventListener('touchend', e => { fingers = e.touches.length; armMagnet(); }, { passive: true });
-addEventListener('scroll', armMagnet, { passive: true });
-function armMagnet() { clearTimeout(idleT); idleT = setTimeout(magnet, 140); }
-function magnet() {
+addEventListener('touchend', e => { fingers = e.touches.length; if (!fingers) liftT = performance.now(); armMagnet(); }, { passive: true });
+addEventListener('scroll', () => {
+  const now = performance.now(), dt = now - svT;
+  if (dt > 0) sv = dt > 100 ? 0 : sv * 0.4 + (scrollY - svY) / dt * 0.6;   // vitesse du scroll (px/ms), lissée
+  svY = scrollY; svT = now;
+  armMagnet();
+  // élan qui ralentit après un geste du doigt : l'aimant prend le relais tout de suite
+  if (!fingers && !animating && TUNE.magSpeed > 0 && now - liftT < 2500 && Math.abs(sv) < TUNE.magSpeed) magnet(sv);
+}, { passive: true });
+function armMagnet() { clearTimeout(idleT); idleT = setTimeout(() => magnet(0), TUNE.magDelay); }
+function magnet(v = 0) {
   if (inProject()) return;
   if (fingers || magnetBusy || focus || animating || descOpen() || scrollY < innerHeight * 0.15) return;
   const c = centered(); if (c < 0) return;
   const r = items[c].el.getBoundingClientRect(), off = r.top + r.height / 2 - innerHeight / 2;
-  if (Math.abs(off) < 2 || Math.abs(off) > r.height * P.magnetZone / 100) return;
-  magnetBusy = true; haptic('snap'); springScroll(scrollY + off);   // même ressort que l'isolation (300/34), identique sur tous les téléphones
+  if (Math.abs(off) < 2 || Math.abs(off) > r.height * TUNE.magZone / 100) return;
+  // élan dans le mauvais sens (l'image est derrière) : on part de zéro plutôt que de dépasser
+  const v0 = Math.sign(v) === Math.sign(off) ? v * 1000 : 0;
+  magnetBusy = true; liftT = -1e9; haptic('snap'); springScroll(scrollY + off, v0, TUNE.magK, TUNE.magC);
   setTimeout(() => { magnetBusy = false; }, 500);
 }
 
@@ -377,6 +387,54 @@ function stepFeed(dir) {
 }
 // gestes : le carrousel suit le doigt à l'horizontale, puis une image par geste (ressort de base 300/34)
 const pt = { x0: null, y0: 0, s0: 0, axis: null };
+
+/* iPhone : cran pendant le glissé (expérimental, repris de la librairie ios-vibrator-pro-max du projet Danzo).
+   Safari ne vibre que si le doigt bascule lui-même un interrupteur. Pendant un glissé dans le projet, un interrupteur
+   invisible est posé sous le doigt ; quand le glissé passe le seuil qui change d'image, on le place en travers
+   du trajet du doigt, qui le bascule : « tac ». Hors de ces instants, il est écarté du trajet (aucune bascule). */
+const hd = IS_IOS ? (() => {
+  const wrap = document.createElement('div'), clip = document.createElement('div'), sw = document.createElement('input');
+  wrap.className = 'hdrag'; wrap.setAttribute('aria-hidden', 'true');
+  sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.tabIndex = -1;
+  sw.style.cssText = 'all:revert;position:absolute;width:100%;height:100%;top:50%;left:50%;transform:translate(-50%,-50%);touch-action:none;margin:0';
+  clip.appendChild(sw); wrap.appendChild(clip); document.getElementById('main').appendChild(wrap);
+  const st = { x0: 0, y0: 0, x: 0, y: 0, until: 0, flip: false, on: false, over: false };
+  const rest = () => { clip.style.cssText = 'position:absolute;inset:0;overflow:hidden;opacity:0'; sw.checked = false; };
+  const place = () => {
+    const vib = performance.now() < st.until, s = 0.4, h = 31 * s, w = 70 * s;
+    const ang = (Math.atan2(st.y - st.y0, st.x - st.x0) * 180 / Math.PI + 360) % 360;
+    const left = (vib ? st.x0 : st.x) - w / 2, top = (vib ? st.y0 : st.y) - h / 2;
+    clip.style.cssText = `position:absolute;overflow:hidden;opacity:0;left:0;top:0;width:${w}px;height:${h}px;`
+      + `direction:${!vib || st.flip ? 'rtl' : 'ltr'};transform:translate(${left}px,${top}px) rotate(${ang}deg) translateX(${vib ? 0 : 50}px)`;
+  };
+  rest();
+  sw.addEventListener('click', e => e.stopPropagation());
+  wrap.addEventListener('touchstart', e => {
+    const t = e.touches[0]; st.x0 = st.x = t.clientX; st.y0 = st.y = t.clientY; st.until = 0; st.over = false; st.on = hapticOn('drag');
+    sw.disabled = !st.on;
+  }, { passive: true });
+  wrap.addEventListener('touchmove', e => {
+    if (!st.on) return;
+    const t = e.touches[0]; st.x = t.clientX; st.y = t.clientY; st.flip = !st.flip;
+    // seuil qui change d'image franchi (dans un sens ou dans l'autre) : un cran
+    const over = Math.abs(st.x - st.x0) >= MPV.swipe;
+    if (over !== st.over) { st.over = over; st.until = performance.now() + HAPTIC.drag.ms; iosTapT = performance.now(); if (hapticLog) hapticLog('drag', 'ios'); }
+    place();
+  }, { passive: true });
+  wrap.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], moved = Math.hypot(t.clientX - st.x0, t.clientY - st.y0) > 10;
+    // tap sur l'aperçu du projet suivant (la couche le recouvre) : on le transmet
+    let peek = false;
+    if (!moved && pv && pv.end && pv.peekEl) { const b = pv.peekEl.getBoundingClientRect(); peek = t.clientX >= b.left && t.clientX <= b.right && t.clientY >= b.top && t.clientY <= b.bottom; }
+    if (peek) goNext();
+    // simple tap ailleurs : pas de « tac » (l'interrupteur est désactivé le temps du clic)
+    else if (!moved) { sw.disabled = true; setTimeout(() => { sw.disabled = false; }); }
+    rest(); requestAnimationFrame(rest);
+  }, { passive: true });
+  wrap.addEventListener('touchcancel', rest, { passive: true });
+  return { wrap, sw };
+})() : null;
+
 addEventListener('touchstart', e => {
   if (!inProject() || pvBusy || e.target.closest('.proj, .pnav')) return;
   cancelAnimationFrame(fs.raf); fs.raf = 0; clearTimeout(endTimer);
@@ -384,7 +442,8 @@ addEventListener('touchstart', e => {
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!inProject()) return;
-  e.preventDefault();                               // la page derrière ne bouge jamais
+  // la page derrière ne bouge jamais (sur l'interrupteur iPhone, Safari bloque déjà le scroll, et le laisser suivre le doigt)
+  if (!hd || e.target !== hd.sw) e.preventDefault();
   if (pt.x0 === null || pvBusy || proj.dataset.open === 'true') return;
   const dx = pt.x0 - e.touches[0].clientX, dy = pt.y0 - e.touches[0].clientY;
   if (!pt.axis && Math.hypot(dx, dy) > 6) pt.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
