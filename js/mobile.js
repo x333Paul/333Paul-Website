@@ -10,6 +10,7 @@ const SIZES = {
 /* ---------- Réglages (valeurs validées) ---------- */
 const P = {
   startPct: 23,                    // le feed démarre à 23 % de la hauteur (place pour la description)
+  magnetZone: 35,                  // aimant : capture si l'image est à moins de 35 % de sa hauteur du centre
   isoK: MOTION.baseK, isoC: MOTION.baseC, isoSwipe: 24,   // isolation : une image par geste
 };
 const reduce = REDUCE;
@@ -78,13 +79,13 @@ function onImageTap(it) {
    avec le même ressort que l'aimant du desktop (300/34). */
 let anim = 0, animating = false;
 function centerTarget(it) { const r = it.el.getBoundingClientRect(); return scrollY + r.top + r.height / 2 - innerHeight / 2; }
-function springScroll(to, v0 = 0, K = P.isoK, C = P.isoC) {
+function springScroll(to) {
   cancelAnimationFrame(anim);
   if (reduce) { scrollTo(0, to); return; }
-  let x = scrollY, v = v0, last = performance.now(); animating = true;
+  let x = scrollY, v = 0, last = performance.now(); animating = true;
   const step = now => {
     let dt = Math.min(0.032, (now - last) / 1000); last = now;
-    while (dt > 0) { const h = Math.min(dt, 1 / 240); v += (-K * (x - to) - C * v) * h; x += v * h; dt -= h; }
+    while (dt > 0) { const h = Math.min(dt, 1 / 240); v += (-P.isoK * (x - to) - P.isoC * v) * h; x += v * h; dt -= h; }
     scrollTo(0, x);
     if (Math.abs(x - to) < 0.5 && Math.abs(v) < 5) { scrollTo(0, to); animating = false; return; }
     anim = requestAnimationFrame(step);
@@ -148,31 +149,20 @@ addEventListener('scroll', () => {
   });
 }, { passive: true });
 
-/* Défilement natif (comme le site actuel) + aimant une fois le doigt levé :
-   dès que l'élan ralentit (TUNE.magSpeed), ou au plus tard quand tout s'arrête (TUNE.magDelay),
-   l'image la plus proche du centre s'y cale, en reprenant la vitesse du scroll (pas d'à-coup).
-   Réglages dans le panneau de test (?haptics), valeurs par défaut dans TUNE_DEFAULTS (js/shared.js). */
-let fingers = 0, idleT = 0, magnetBusy = false, liftT = -1e9, sv = 0, svY = scrollY, svT = performance.now();
+/* Défilement natif (comme le site actuel) + aimant doux une fois le geste fini :
+   si une image est proche du centre quand tout s'arrête, elle s'y cale. */
+let fingers = 0, idleT = 0, magnetBusy = false;
 addEventListener('touchstart', e => { fingers = e.touches.length; magnetBusy = false; if (animating && !focus) { cancelAnimationFrame(anim); animating = false; } }, { passive: true });
-addEventListener('touchend', e => { fingers = e.touches.length; if (!fingers) liftT = performance.now(); armMagnet(); }, { passive: true });
-addEventListener('scroll', () => {
-  const now = performance.now(), dt = now - svT;
-  if (dt > 0) sv = dt > 100 ? 0 : sv * 0.4 + (scrollY - svY) / dt * 0.6;   // vitesse du scroll (px/ms), lissée
-  svY = scrollY; svT = now;
-  armMagnet();
-  // élan qui ralentit après un geste du doigt : l'aimant prend le relais tout de suite
-  if (!fingers && !animating && TUNE.magSpeed > 0 && now - liftT < 2500 && Math.abs(sv) < TUNE.magSpeed) magnet(sv);
-}, { passive: true });
-function armMagnet() { clearTimeout(idleT); idleT = setTimeout(() => magnet(0), TUNE.magDelay); }
-function magnet(v = 0) {
+addEventListener('touchend', e => { fingers = e.touches.length; armMagnet(); }, { passive: true });
+addEventListener('scroll', armMagnet, { passive: true });
+function armMagnet() { clearTimeout(idleT); idleT = setTimeout(magnet, 140); }
+function magnet() {
   if (inProject()) return;
   if (fingers || magnetBusy || focus || animating || descOpen() || scrollY < innerHeight * 0.15) return;
   const c = centered(); if (c < 0) return;
   const r = items[c].el.getBoundingClientRect(), off = r.top + r.height / 2 - innerHeight / 2;
-  if (Math.abs(off) < 2 || Math.abs(off) > r.height * TUNE.magZone / 100) return;
-  // élan dans le mauvais sens (l'image est derrière) : on part de zéro plutôt que de dépasser
-  const v0 = Math.sign(v) === Math.sign(off) ? v * 1000 : 0;
-  magnetBusy = true; liftT = -1e9; haptic('snap'); springScroll(scrollY + off, v0, TUNE.magK, TUNE.magC);
+  if (Math.abs(off) < 2 || Math.abs(off) > r.height * P.magnetZone / 100) return;
+  magnetBusy = true; haptic('snap'); springScroll(scrollY + off);   // même ressort que l'isolation (300/34), identique sur tous les téléphones
   setTimeout(() => { magnetBusy = false; }, 500);
 }
 
@@ -417,7 +407,7 @@ const hd = IS_IOS ? (() => {
     if (!st.on) return;
     const t = e.touches[0]; st.x = t.clientX; st.y = t.clientY; st.flip = !st.flip;
     // seuil qui change d'image franchi (dans un sens ou dans l'autre) : un cran
-    const over = Math.abs(st.x - st.x0) >= MPV.swipe;
+    const over = Math.abs(st.x - st.x0) >= HAPTIC.dragAt.ms;
     if (over !== st.over) { st.over = over; st.until = performance.now() + HAPTIC.drag.ms; iosTapT = performance.now(); if (hapticLog) hapticLog('drag', 'ios'); }
     place();
   }, { passive: true });

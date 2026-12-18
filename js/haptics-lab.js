@@ -1,6 +1,6 @@
 /* 333paul.com — panneau de test des retours haptiques (phase de test, invisible pour les visiteurs)
    Ouvrir : 333paul.com/?haptics (le panneau reste ensuite dans ce navigateur) · le retirer : bouton « Quitter ».
-   Les réglages sont gardés dans ce navigateur (localStorage « haptics ») ; « Copier » les met dans le presse-papier
+   Les réglages sont gardés dans ce navigateur (localStorage « haptics-v2 ») ; « Copier » les met dans le presse-papier
    pour les envoyer et les figer dans HAPTIC_DEFAULTS (js/shared.js). */
 (function () {
   if (/[?&]haptics=off\b/.test(location.search)) { localStorage.removeItem('haptics-lab'); return; }
@@ -10,13 +10,13 @@
     scroll: 'Scroll : image qui passe', snap: 'Scroll : aimant qui cale', open: 'Ouverture projet',
     swipe: 'Projet : image suivante', edge: 'Projet : bout atteint', next: 'Projet suivant',
     close: 'Fermeture ×', info: '+ / −', email: 'Email copié',
-    grant: 'iPhone : fenêtre après le geste (ms)', drag: 'iPhone : cran pendant le glissé (ms)',
+    grant: 'iPhone : fenêtre après le geste (ms)', drag: 'iPhone : cran pendant le glissé (ms)', dragAt: 'iPhone : cran après (px de glissé)',
   };
   const device = IS_IOS ? 'iPhone : taps à coup sûr. Le reste (scroll, image suivante…) seulement juste après le geste du doigt, si ton iOS le permet (« fenêtre après le geste »). Une seule intensité : un motif 8,60,14 = deux tac.'
     : navigator.vibrate ? 'Android : tout est actif, durées en ms (motif : 8,60,14 = vibre, pause, vibre).'
     : 'Pas de vibration possible sur cet appareil (ordinateur, trackpad compris). Le journal montre ce qui partirait.';
 
-  const save = () => localStorage.setItem('haptics', JSON.stringify(HAPTIC));
+  const save = () => localStorage.setItem('haptics-v2', JSON.stringify(HAPTIC));
   const fmt = ms => Array.isArray(ms) ? ms.join(',') : String(ms);
   const parse = v => { const a = String(v).split(/[^0-9]+/).filter(Boolean).map(Number).map(n => Math.min(n, 400)); return a.length > 1 ? a : (a[0] || 0); };
 
@@ -35,8 +35,6 @@
   .hlab .row { display: grid; grid-template-columns: auto 1fr 58px 44px; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid #eee; }
   .hlab input[type=text] { font: inherit; width: 100%; padding: 4px 6px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #333; }
   .hlab button { font: inherit; color: #333; background: #f2f2f2; border: 0; border-radius: 6px; padding: 6px 8px; cursor: pointer; position: relative; }
-  .hlab .sec { margin-top: 12px; padding-bottom: 4px; }
-  .hlab .tune { grid-template-columns: 1fr 58px; }
   .hlab .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .hlab .log { color: #999; margin-top: 8px; min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hlab .log b { color: #333; font-weight: 500; }
@@ -47,7 +45,7 @@
   const box = document.createElement('div');
   box.className = 'hlab' + (localStorage.getItem('haptics-lab-open') ? '' : ' min');   // replié par défaut : il ne cache pas le site
   box.innerHTML = `<div class="hh"><span>Haptique · test</span><label><input type="checkbox" id="hlabOn"> actif</label><span class="dot" id="hlabDot"></span></div>
-    <div class="hb"><p class="dev">${device}</p><div id="hlabRows"></div><p class="sec">Aimant (accueil mobile)</p><div id="hlabTune"></div>
+    <div class="hb"><p class="dev">${device}</p><div id="hlabRows"></div>
     <div class="acts"><button id="hlabCopy">Copier les réglages</button><button id="hlabReset">Réinitialiser</button><button id="hlabQuit">Quitter le test</button></div>
     <p class="log" id="hlabLog">Journal : rien pour l'instant.</p></div>`;
   document.body.appendChild(box);
@@ -63,13 +61,13 @@
   });
 
   function rows() {
-    $('hlabRows').innerHTML = Object.keys(NAMES).filter(k => IS_IOS || (k !== 'grant' && k !== 'drag')).map(k => `<div class="row" data-k="${k}">
+    $('hlabRows').innerHTML = Object.keys(NAMES).filter(k => IS_IOS || !['grant', 'drag', 'dragAt'].includes(k)).map(k => `<div class="row" data-k="${k}">
       <input type="checkbox"${HAPTIC[k].on ? ' checked' : ''}><span>${NAMES[k]}</span>
-      <input type="text" inputmode="numeric" value="${fmt(HAPTIC[k].ms)}">${k === 'grant' || k === 'drag' ? '<span></span>' : '<button>Test</button>'}</div>`).join('');
+      <input type="text" inputmode="numeric" value="${fmt(HAPTIC[k].ms)}">${['grant', 'drag', 'dragAt'].includes(k) ? '<span></span>' : '<button>Test</button>'}</div>`).join('');
     $('hlabRows').querySelectorAll('.row').forEach(r => {
       const k = r.dataset.k, [cb, ms] = r.querySelectorAll('input'), bt = r.querySelector('button');
       cb.addEventListener('change', () => { HAPTIC[k].on = cb.checked; save(); });
-      ms.addEventListener('change', () => { HAPTIC[k].ms = k === 'grant' || k === 'drag' ? Math.min(3000, parseInt(ms.value, 10) || 0) : parse(ms.value); ms.value = fmt(HAPTIC[k].ms); save(); });
+      ms.addEventListener('change', () => { HAPTIC[k].ms = ['grant', 'drag', 'dragAt'].includes(k) ? Math.min(3000, parseInt(ms.value, 10) || 0) : parse(ms.value); ms.value = fmt(HAPTIC[k].ms); save(); });
       if (!bt) return;
       bt.addEventListener('click', () => haptic(k));
       hapticTap(bt, k);   // iPhone : le tap sur Test vibre à coup sûr (un seul tac)
@@ -77,27 +75,14 @@
   }
   rows();
 
-  const TNAMES = { magZone: 'Zone de capture (% de l’image)', magSpeed: 'Reprend l’élan sous (px/ms, 0 = à l’arrêt)',
-    magDelay: 'Sinon, après (ms sans scroll)', magK: 'Ressort : raideur', magC: 'Ressort : amortissement' };
-  const saveTune = () => localStorage.setItem('tune', JSON.stringify(TUNE));
-  function tuneRows() {
-    $('hlabTune').innerHTML = Object.keys(TNAMES).map(k => `<div class="row tune" data-k="${k}"><span>${TNAMES[k]}</span><input type="text" inputmode="decimal" value="${TUNE[k]}"></div>`).join('');
-    $('hlabTune').querySelectorAll('.row').forEach(r => {
-      const k = r.dataset.k, inp = r.querySelector('input');
-      inp.addEventListener('change', () => { const v = parseFloat(String(inp.value).replace(',', '.')); if (isFinite(v) && v >= 0) TUNE[k] = v; inp.value = TUNE[k]; saveTune(); });
-    });
-  }
-  tuneRows();
-
   $('hlabCopy').addEventListener('click', () => {
-    const txt = JSON.stringify({ haptics: HAPTIC, aimant: TUNE });
+    const txt = JSON.stringify(HAPTIC);
     try { navigator.clipboard.writeText(txt).then(() => note('Réglages copiés.'), () => prompt('Réglages :', txt)); } catch { prompt('Réglages :', txt); }
   });
   $('hlabReset').addEventListener('click', () => {
-    localStorage.removeItem('haptics'); localStorage.removeItem('tune');
+    localStorage.removeItem('haptics-v2');
     Object.keys(HAPTIC_DEFAULTS).forEach(k => { HAPTIC[k] = JSON.parse(JSON.stringify(HAPTIC_DEFAULTS[k])); });
-    Object.assign(TUNE, TUNE_DEFAULTS);
-    master.checked = HAPTIC.on; rows(); tuneRows(); note('Réglages d\u2019origine.');
+    master.checked = HAPTIC.on; rows(); note('Réglages d\u2019origine.');
   });
   $('hlabQuit').addEventListener('click', () => { localStorage.removeItem('haptics-lab'); box.remove(); css.remove(); hapticLog = null; });
 

@@ -41,19 +41,12 @@ const HAPTIC_DEFAULTS = {
   info:   { on: true,  ms: 8 },            // + / − (description, panneau du projet)
   email:  { on: true,  ms: [8, 50, 8] },   // email copié
   grant:  { on: true,  ms: 850 },          // iPhone seulement : durée de la « fenêtre après le geste » (voir iosHaptic)
-  drag:   { on: true,  ms: 40 },           // iPhone seulement : cran pendant le glissé dans un projet (durée du cran, voir mobile.js)
+  drag:   { on: true,  ms: 120 },          // iPhone seulement : cran pendant le glissé dans un projet (durée pendant laquelle le doigt peut basculer l'interrupteur, voir mobile.js)
+  dragAt: { on: true,  ms: 12 },           // iPhone seulement : distance du doigt (px) qui déclenche ce cran
 };
-/* Aimant du feed mobile (accueil) : réglable dans le panneau de test, gardé dans ce navigateur (localStorage « tune ») */
-const TUNE_DEFAULTS = {
-  magZone: 50,     // capture si l'image est à moins de N % de sa hauteur du centre
-  magDelay: 90,    // ms sans scroll avant de caler (filet de sécurité)
-  magSpeed: 0.5,   // px/ms : l'aimant reprend l'élan dès que le scroll ralentit sous cette vitesse (0 = attendre l'arrêt)
-  magK: 380, magC: 36,   // ressort de l'aimant (raideur, amortissement)
-};
-const TUNE = (function () { const t = { ...TUNE_DEFAULTS }; try { Object.assign(t, JSON.parse(localStorage.getItem('tune') || '{}')); } catch {} return t; })();
 const HAPTIC = (function () {
   const c = JSON.parse(JSON.stringify(HAPTIC_DEFAULTS));
-  try { const s = JSON.parse(localStorage.getItem('haptics') || 'null'); if (s) for (const k in s) c[k] = typeof c[k] === 'object' ? { ...c[k], ...s[k] } : s[k]; } catch {}
+  try { const s = JSON.parse(localStorage.getItem('haptics-v2') || 'null'); if (s) for (const k in s) c[k] = typeof c[k] === 'object' ? { ...c[k], ...s[k] } : s[k]; } catch {}
   return c;
 })();
 const hapticOn = kind => HAPTIC.on && !!(HAPTIC[kind] && HAPTIC[kind].on);
