@@ -337,7 +337,10 @@ function bindEmail() {
   const tapEmail = () => hapticTap(a, 'email', () => !a.classList.contains('copied'));   // iPhone (le texte remplacé l'efface : reposé à chaque fois)
   tapEmail();
   a.addEventListener('click', e => {
-    e.preventDefault(); e.stopPropagation();
+    // tap sur l'interrupteur iPhone : ne pas annuler le clic, sinon l'interrupteur ne bascule pas (pas de vibration) ;
+    // c'est lui qui reçoit le clic, le lien « # » ne s'ouvre donc pas
+    if (!e.target.closest('[data-haptic]')) e.preventDefault();
+    e.stopPropagation();
     if (a.classList.contains('copied')) return;          // ni nouveau clic ni survol pendant le message
     haptic('email');
     try { navigator.clipboard.writeText(a.dataset.email || '').catch(() => {}); } catch {}
