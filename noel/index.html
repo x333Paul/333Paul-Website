@@ -7,6 +7,14 @@
 <meta property="og:title" content="Réveillon de Noël">
 <meta property="og:description" content="Au menu ce soir.">
 <meta property="og:url" content="https://www.333paul.com/noel/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://www.333paul.com/noel/apercu.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un panonceau rouge « Réveillon de Noël » au-dessus d’une forêt en papier découpé">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -284,16 +292,19 @@ function decorer({ox,haut,yM,yB}){
     const t=y-h;feuille(g,chemin(coupe([[x,t-1],[x+h*.075,t+h*.15],[x+h*.02,t+h*.12],[x-h*.03,t+h*.17],[x-h*.075,t+h*.14]],9,.4,r)),'#fffaf0',{ombre:[0,1,1.5,.3]})};
   /* La forêt : des rangées de sapins du plus brumeux au plus sombre, hautes sur les côtés et basses au centre pour laisser le texte respirer. */
   const v0=['#3b6670','#44727b','#4d7e85'],v1=['#3c7459','#478366','#529272'],v2=['#28594a','#316857','#3b7763'],v3=['#1c4338','#235044','#2a5d4f'];
-  const foret=(sol,pas,mini,maxi,k,trou=0)=>{const L=[];for(let x=-6;x<W+10;x+=pas*(.75+r()*.5)){if(r()<trou)continue;const b=Math.abs(x/W-.5)*2,y=sol(x)+7+r()*5,m=x>W*.78&&mini>=24&&pas<25?28:b>.76?1e3:y-bas-9;L.push([x,y,Math.max(12,Math.min(m,mini+(maxi-mini)*b**2.6+(r()-.4)*mini*.5))])}
+  const foret=(sol,pas,mini,maxi,k,trou=0)=>{const L=[];for(let x=-6;x<W+10;x+=pas*(.75+r()*.5)){if(r()<trou)continue;const b=Math.abs(x/W-.5)*2,y=sol(x)+5+r()**2*17,m=x>W*.78&&mini>=24&&pas<25?28:b>.76?1e3:y-bas-9;L.push([x,y,Math.max(12,Math.min(m,(mini+(maxi-mini)*b**2.6)*(.55+r()*.85)))])}
     L.sort((a,b)=>a[1]-b[1]).forEach(([x,y,h])=>sapin(x,y,h,k))};
   const s0=x=>hb+Math.sin(x*.02+.6)*5+(x/W-.5)**2*-30,s1=x=>hm+Math.sin(x*.016+3.6)*5+(x/W-.5)**2*-18,s2=x=>hf+Math.sin(x*.013+1.2)*3+(x/W-.5)**2*14;
   foret(x=>s0(x)-3,17,24,50,v0,.12);
   dechire(g,s0,'#35596a','#7f9fb0',r,[0,-3,6,.4]);foret(s0,21,26,62,v1,.1);
   dechire(g,s1,'#3f7a5e','#dfe9dd',r,[0,-3,6,.4]);foret(x=>s1(x)+2,25,24,66,v2,.12);
   dechire(g,s2,'#2f6850','#fbfaf0',r,[0,-3,7,.4]);
-  /* Lisière : de grands sapins encadrent la bascule, d'autres pointent tout en bas, sous la barre de Safari. */
-  for(const [x,d,h] of [[52,34,58],[W-54,36,48],[16,46,82],[W-14,50,88],[86,58,46],[W-88,60,44]])sapin(x,yB+d,h,v2);
-  {const L=[];for(let x=-4;x<W+12;x+=30+r()*10)L.push([x,yB+146+r()*16,54+r()*22+Math.abs(x/W-.5)*44]);L.forEach(([x,y,h])=>sapin(x,y,h,v3));for(let x=8;x<W+12;x+=34+r()*10)sapin(x,yB+206+r()*14,64+r()*24,v3)}
+  /* Sous-bois : des sapins semés au hasard, de toutes les tailles, jusque derrière la bascule. Un écart minimal évite les paquets,
+     et le tri par profondeur remplace les rangées. */
+  {const L=[],fond=H-6,n=Math.round(W*(fond-hf)/900);
+    for(let e=0;e<n*30&&L.length<n;e++){const x=-14+r()*(W+28),y=hf+20+r()*(fond-hf+60),d=(y-hf)/(fond-hf),h=(26+d*34)*(.6+r()**1.6*1.5);
+      if(x>W-92&&y-h<hb+4||y-h<bas+10&&Math.abs(x/W-.5)<.4||L.some(q=>Math.hypot(q[0]-x,(q[1]-y)*1.5)<(q[2]+h)*.27))continue;L.push([x,y,h,r()])}
+    L.sort((a,b)=>a[1]-b[1]).forEach(([x,y,h,t])=>sapin(x,y,h,t<.3?v1:t<.72?v2:v3))}
   /* Panonceaux : le titre pend à deux ficelles, les parties sont fixées par deux attaches. */
   const B=$('#panneaux'),o=nuit.getBoundingClientRect().top;B.innerHTML='';
   const boite=e=>{const b=e.map(x=>x.getBoundingClientRect());const x=Math.min(...b.map(q=>q.left)),y=Math.min(...b.map(q=>q.top))-o;return[x,y,Math.max(...b.map(q=>q.right))-x,Math.max(...b.map(q=>q.bottom))-o-y]};
