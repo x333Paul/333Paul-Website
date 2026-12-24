@@ -41,8 +41,8 @@ canvas,#mots{position:absolute;left:0;top:0;width:100%;height:100%;pointer-event
 .trot{animation:trot .8s steps(3) infinite alternate}@keyframes trot{to{transform:translateY(-1.5px)}}
 .pa,.pb{animation:pas .44s steps(1) infinite}.pb{animation-delay:-.22s}@keyframes pas{50%{visibility:hidden}}
 #plats{opacity:0}.lune #plats{opacity:1}
-#plats,#flocons,#depot,#givre{transition:opacity .35s ease}
-.lune #flocons,.lune #depot,.lune #givre{opacity:0}
+#plats,#depot,#givre{transition:opacity .35s ease}
+.lune #depot,.lune #givre{opacity:0}
 #ciel{transition:opacity .35s ease;opacity:.55}.lune #ciel{opacity:1}
 .lu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
@@ -85,7 +85,7 @@ const REG={flux:560,volume:.15,epaisseur:3.1,vent:.13};   // flocons par seconde
 /* Le menu se révèle en trois temps qui se chevauchent : [début, plein régime] en secondes, et part de neige avant. */
 const TEMPS=[[0,.5,.6],[1,6,.16],[3.5,9.5,.12]];
 const ctx=id=>$(id).getContext('2d'),gD=ctx('#depot'),gG=ctx('#givre'),gF=ctx('#flocons');
-let W,H,s,lignes=[],flocons=[],ouverts=[],nb=0,X,Y,C,Q,G,D,LI,sur,total,pose,temps=0,fige=false,parts=[];
+let W,H,s,lignes=[],flocons=[],ouverts=[],nb=0,X,Y,C,Q,G,D,LI,sur,total,pose,temps=0,arret=0,fige=false,parts=[];
 const alea=n=>{let a=n;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 
 function installe(){
@@ -94,7 +94,7 @@ function installe(){
   const V=Math.max(520,$('#vue').offsetHeight)+M,cs=getComputedStyle($('#vue')),enc=parseFloat(cs.paddingTop)||0,bas=parseFloat(cs.paddingBottom)||0;
   s=Math.min(W/402,1.4,(V-M-enc-bas-180)/(32+H_MENU));
   for(const c of ['#depot','#givre','#flocons']){$(c).width=W*R;$(c).height=H*R}
-  const ox=(W-402*s)/2,haut=M+22+enc,yB=V-Math.max(28,bas+12)-52,yM=haut+32*s+(yB-haut-(32+H_MENU)*s)*.46;
+  const ox=(W-402*s)/2,haut=M+22+enc,yB=V-Math.max(22,bas+10)-52,yM=haut+32*s+(yB-haut-(32+H_MENU)*s)*.46;
   bascule.style.top=yB+'px';
   const lieu=l=>l.k=='titre'?haut:yM;
   const trace=l=>`<path class="${l.k}" transform="translate(${ox} ${lieu(l)}) scale(${s})" d="${l.d}"/>`;
@@ -113,12 +113,12 @@ function installe(){
   });
   total=C.reduce((a,b)=>a+b,0);nb=X.length;parts=[0,1,2].map(k=>lignes.filter(l=>l.sec==k));repart();
 }
-function repart(){
-  Q=new Float32Array(nb);pose=0;temps=0;fige=false;flocons=[];ouverts=[[],[],[]];LI.forEach((l,i)=>ouverts[lignes[l].sec].push(i));
+function repart(garde){
+  Q=new Float32Array(nb);pose=0;temps=0;fige=false;if(!garde)flocons=[];ouverts=[[],[],[]];LI.forEach((l,i)=>ouverts[lignes[l].sec].push(i));
   lignes.forEach(l=>{l.q=0;l.t=0;l.vu=-1;l.img.data.fill(0);l.gt.clearRect(0,0,l.w,l.toile.height)});
   gD.clearRect(0,0,W*R,H*R);gG.clearRect(0,0,W*R,H*R);gF.clearRect(0,0,W*R,H*R);
   if(calme.matches){for(let i=0;i<nb;i++)monte(i,C[i]);lignes.forEach(l=>{l.t=1;});givrer()}
-  else for(let i=0;i<90;i++)naitre(true)
+  else if(!garde||flocons.length<90)for(let i=0;i<90;i++)naitre(true)
 }
 
 /* Toute arête tournée vers le ciel reçoit de la neige, y compris les barres intérieures d'un E. */
@@ -189,7 +189,7 @@ function naitre(partout){
   const poids=parts.map((ls,k)=>{const [a,b,avant]=TEMPS[k];if(temps<a)return 0;const p=ls.reduce((t,l)=>t+l.q/l.U,0)/ls.length;
     return(temps<b?avant+(1-avant)*((temps-a)/(b-a))**2:1)*ls.length*(p>.9?.12:1)});
   let u=Math.random()*1.35*Math.max(1,poids[0]+poids[1]+poids[2])/1,k3=poids.findIndex(w=>(u-=w)<0);
-  if(k3>=0&&nb){const ouv=ouverts[k3];
+  if(k3>=0&&nb&&!fige){const ouv=ouverts[k3];
     let i;for(let e=0;e<6&&ouv.length;e++){const k=Math.random()*ouv.length|0;i=ouv[k];if(Q[i]<C[i])break;ouv[k]=ouv[ouv.length-1];ouv.pop()}
     if(i===undefined){const l=parts[k3][Math.random()*parts[k3].length|0];i=l.i0+(Math.random()*(l.i1-l.i0)|0)}
     f.i=i;f.x=X[i]/R;f.fin=Y[i]/R;f.p=lignes[LI[i]].prof;
@@ -200,15 +200,15 @@ function naitre(partout){
 let tour=0,dernier=0,reste=0;
 function image(t){
   requestAnimationFrame(image);if(calme.matches||!W)return;
-  const dt=Math.min(.05,(t-dernier)/1000||0);dernier=t;if(t-tour>90){tour=t;etoiles(t/1000)};if(!fige)temps+=dt;
+  const dt=Math.min(.05,(t-dernier)/1000||0);dernier=t;if(t-tour>90){tour=t;etoiles(t/1000)};if(fige)arret+=dt;else temps+=dt;
 
-  reste+=(fige?0:REG.flux)*(lignes.every(l=>l.q/l.U>.93)?.3:.3+.7*Math.min(1,temps/7))*Math.max(1,W/800)*dt;
+  reste+=(fige?REG.flux*.5*Math.max(0,1-arret/4.5)**2:REG.flux)*(lignes.every(l=>l.q/l.U>.93)?.3:.3+.7*Math.min(1,temps/7))*Math.max(1,W/800)*dt;
   while(reste>1){naitre();reste--}
   gF.clearRect(0,0,W*R,H*R);const lots=[[],[],[]];let n=0;
-  for(const f of flocons){f.y+=f.v*dt;if(f.y>=f.fin){if(f.i>=0&&!fige)atterrit(f);continue}flocons[n++]=f;lots[f.p<.34?0:f.p<.67?1:2].push(f)}
+  for(const f of flocons){f.y+=f.v*dt;if(f.y>=(f.perdu?H:f.fin)){if(f.i>=0&&!f.perdu)atterrit(f);continue}flocons[n++]=f;lots[f.p<.34?0:f.p<.67?1:2].push(f)}
   flocons.length=n;
   lots.forEach((l,k)=>{gF.fillStyle=`rgba(255,250,240,${[.6,.8,1][k]})`;gF.beginPath();
-    for(const f of l){if(f.g){const a=Math.floor(f.y/14)*.35*f.o+f.a,c=Math.cos(a),q=Math.sin(a);gF.setTransform(c,q,-q,c,(f.x+f.y*REG.vent+Math.sin(f.y*.018*f.o+f.a)*7)*R,f.y*R);gF.drawImage(f.g,-f.g.width/2,-f.g.height/2);gF.setTransform(1,0,0,1,0,0);continue}const d=f.fin-f.y,x=(f.x+(f.i>=0?-1:1)*(f.i>=0?d:f.y)*REG.vent+Math.sin(f.y*.018*f.o+f.a)*4*Math.min(1,d/50))*R,y=f.y*R,r=f.r*R;
+    for(const f of l){if(f.g){const a=Math.floor(f.y/14)*.35*f.o+f.a,c=Math.cos(a),q=Math.sin(a);gF.setTransform(c,q,-q,c,(f.x+f.y*REG.vent+Math.sin(f.y*.018*f.o+f.a)*7)*R,f.y*R);gF.drawImage(f.g,-f.g.width/2,-f.g.height/2);gF.setTransform(1,0,0,1,0,0);continue}const d=f.fin-f.y,x=(f.x+(f.i>=0?-1:1)*(f.i>=0?d:f.y)*REG.vent+Math.sin(f.y*.018*f.o+f.a)*4*Math.min(1,Math.abs(d)/50))*R,y=f.y*R,r=f.r*R;
       if(r<1.5)gF.rect(x-r,y-r,2*r,2*r);else{const c=Math.cos(f.y*.03*f.o+f.a)*r*1.15,q=Math.sin(f.y*.03*f.o+f.a)*r*1.15;gF.moveTo(x+c,y+q);gF.lineTo(x-q*.8,y+c*.8);gF.lineTo(x-c,y-q);gF.lineTo(x+q,y-c)}}
     gF.fill()});
   givrer();
@@ -274,22 +274,26 @@ function decorer({ox,haut,yM,yB}){
   const cr='#f6ead2',oc='#e2a03f',ro='#c9352b';
   [[34,haut+4,9,cr],[W-34,haut+30,11,oc],[W-72,haut-4,5,cr],[70,haut+58,5,oc],[W-60,haut+78,5,cr],[30,yM+112*s,8,ro],[W-28,yM+116*s,6,cr],[72,yM+104*s,4,cr],[40,yM+236*s,9,cr],[W-36,yM+240*s,8,oc],[W-30,yM+296*s,6,ro],[92,yM+294*s,4,cr],[26,-46+haut,6,cr],[W-46,haut-52,8,cr]].forEach(e=>etoile(...e));
   /* Lune : elle se lève derrière les collines quand on bascule. */
-  const hb=Math.max(yB-74,bas+18),hm=Math.max(yB-46,bas+30),hf=yB-20;
+  const hb=Math.max(yB-56,bas+14),hm=Math.max(yB-32,bas+24),hf=yB-11;
   {const c=$('#lune'),[t,q]=toile(84,84);feuille(q,chemin(rond(42,42,33,26,r,.012)),'#f4dfa6',{ombre:[0,3,6,.5],tranche:'#fff6dc',ep:1});for(const [x,y,e] of [[33,34,7],[52,47,9],[37,54,4.5],[51,28,4]]){feuille(q,chemin(rond(x,y,e,11,r,.05)),'#e3c67f',{ombre:[0,0,0,0]});q.strokeStyle='rgba(90,60,10,.28)';q.lineWidth=1;q.beginPath();q.arc(x,y+.6,e-.4,3.4,6.1);q.stroke()}
-   c.width=t.width;c.height=t.height;c.getContext('2d').drawImage(t,0,0);Object.assign(c.style,{width:'84px',height:'84px',left:W-78+'px',top:hb-43+'px'})}
+   c.width=t.width;c.height=t.height;c.getContext('2d').drawImage(t,0,0);Object.assign(c.style,{width:'84px',height:'84px',left:W-78+'px',top:Math.max(hb-58,bas-10)+'px'})}
   /* Collines, sapins (trois triangles) et maison. */
   g=pleine('#sol');
   const sapin=(x,y,h,k)=>{feuille(g,chemin(coupe([[x-h*.05,y-h*.2],[x+h*.05,y-h*.2],[x+h*.06,y+3],[x-h*.06,y+3]],9,.6,r)),'#7a5230',{ombre:[0,1,2,.3]});
     [[.12,.62,.52],[.36,.5,.42],[.6,.4,.32]].forEach(([b,t,l],i)=>feuille(g,chemin(coupe([[x,y-h*(b+t)],[x+h*l*.62,y-h*b],[x-h*l*.62,y-h*b]],h*.2,1.2,r)),k[i%k.length],{ombre:[0,2,3,.45]}));
     const t=y-h;feuille(g,chemin(coupe([[x,t-1],[x+h*.075,t+h*.15],[x+h*.02,t+h*.12],[x-h*.03,t+h*.17],[x-h*.075,t+h*.14]],9,.4,r)),'#fffaf0',{ombre:[0,1,1.5,.3]})};
-  const v1=['#2f5f4e','#376d59','#417c65'],v2=['#4f8468','#5b9274','#6aa182'];
-  dechire(g,x=>hb+Math.sin(x*.02+.6)*7+(x/W-.5)**2*-30,'#4a628f','#8ea3c8',r,[0,-3,6,.4]);
-  sapin(W*.27,hb+12,Math.min(26,hb-bas+8),v2);sapin(W*.62,hb+10,Math.min(22,hb-bas+6),v2);sapin(20,hb+8,54,v2);sapin(W-14,hb+12,34,v2);
-  dechire(g,x=>hm+Math.sin(x*.016+3.6)*8+(x/W-.5)**2*-18,'#8da596','#dfe7dc',r,[0,-3,6,.4]);
-  {const x=W*.755,y=hm+13;feuille(g,chemin(coupe([[x+13,y-34],[x+19,y-34],[x+19,y-18],[x+13,y-18]],9,.5,r)),'#8c4a2f',{});feuille(g,chemin(coupe([[x,y-20],[x+26,y-20],[x+26,y+4],[x,y+4]],12,.8,r)),'#c9352b',{ombre:[0,2,3,.4]});feuille(g,chemin(coupe([[x-5,y-18],[x+13,y-33],[x+31,y-18]],10,.8,r)),'#fffaf0',{ombre:[0,2,2.5,.4]});feuille(g,chemin([[x+5,y-13],[x+12,y-13.5],[x+12,y-6],[x+5,y-6]]),'#f3c25b',{ombre:[0,0,0,0]});feuille(g,chemin([[x+16,y-12],[x+22,y-12],[x+22,y+3],[x+16,y+3]]),'#7a2a22',{ombre:[0,0,0,0]})}
-  sapin(48,hm+14,58,v1);sapin(84,hm+12,34,v1);sapin(W-40,hm+16,50,v1);
-  dechire(g,x=>hf+Math.sin(x*.013+1.2)*5+(x/W-.5)**2*22,'#efe5d0','#fffdf6',r,[0,-3,7,.4]);
-  sapin(12,hf+44,72,v1);sapin(W-12,hf+50,78,v1);
+  /* La forêt : des rangées de sapins du plus brumeux au plus sombre, hautes sur les côtés et basses au centre pour laisser le texte respirer. */
+  const v0=['#3b6670','#44727b','#4d7e85'],v1=['#3c7459','#478366','#529272'],v2=['#28594a','#316857','#3b7763'],v3=['#1c4338','#235044','#2a5d4f'];
+  const foret=(sol,pas,mini,maxi,k,trou=0)=>{const L=[];for(let x=-6;x<W+10;x+=pas*(.75+r()*.5)){if(r()<trou)continue;const b=Math.abs(x/W-.5)*2,y=sol(x)+7+r()*5,m=x>W*.78&&mini>=24&&pas<25?28:b>.76?1e3:y-bas-9;L.push([x,y,Math.max(12,Math.min(m,mini+(maxi-mini)*b**2.6+(r()-.4)*mini*.5))])}
+    L.sort((a,b)=>a[1]-b[1]).forEach(([x,y,h])=>sapin(x,y,h,k))};
+  const s0=x=>hb+Math.sin(x*.02+.6)*5+(x/W-.5)**2*-30,s1=x=>hm+Math.sin(x*.016+3.6)*5+(x/W-.5)**2*-18,s2=x=>hf+Math.sin(x*.013+1.2)*3+(x/W-.5)**2*14;
+  foret(x=>s0(x)-3,17,24,50,v0,.12);
+  dechire(g,s0,'#35596a','#7f9fb0',r,[0,-3,6,.4]);foret(s0,21,26,62,v1,.1);
+  dechire(g,s1,'#3f7a5e','#dfe9dd',r,[0,-3,6,.4]);foret(x=>s1(x)+2,25,24,66,v2,.12);
+  dechire(g,s2,'#2f6850','#fbfaf0',r,[0,-3,7,.4]);
+  /* Lisière : de grands sapins encadrent la bascule, d'autres pointent tout en bas, sous la barre de Safari. */
+  for(const [x,d,h] of [[52,34,58],[W-54,36,48],[16,46,82],[W-14,50,88],[86,58,46],[W-88,60,44]])sapin(x,yB+d,h,v2);
+  {const L=[];for(let x=-4;x<W+12;x+=30+r()*10)L.push([x,yB+146+r()*16,54+r()*22+Math.abs(x/W-.5)*44]);L.forEach(([x,y,h])=>sapin(x,y,h,v3));for(let x=8;x<W+12;x+=34+r()*10)sapin(x,yB+206+r()*14,64+r()*24,v3)}
   /* Panonceaux : le titre pend à deux ficelles, les parties sont fixées par deux attaches. */
   const B=$('#panneaux'),o=nuit.getBoundingClientRect().top;B.innerHTML='';
   const boite=e=>{const b=e.map(x=>x.getBoundingClientRect());const x=Math.min(...b.map(q=>q.left)),y=Math.min(...b.map(q=>q.top))-o;return[x,y,Math.max(...b.map(q=>q.right))-x,Math.max(...b.map(q=>q.bottom))-o-y]};
@@ -326,7 +330,7 @@ function voler(){
 function etat(lune){
   if(lune==nuit.classList.contains('lune'))return;
   nuit.classList.toggle('lune',lune);$('#b-neige').setAttribute('aria-pressed',!lune);$('#b-lune').setAttribute('aria-pressed',lune);
-  if(lune){fige=true;vol=null;programmer(4)}else{clearTimeout(passe);const v=vol;setTimeout(()=>v&&v.cancel(),350);repart()}
+  if(lune){fige=true;arret=0;/* Les flocons en l'air finissent leur chute, de moins en moins nombreux. */for(const f of flocons)f.perdu=true;vol=null;programmer(4)}else{clearTimeout(passe);const v=vol;setTimeout(()=>v&&v.cancel(),350);repart(true)}
 }
 $('#b-neige').onclick=()=>etat(false);$('#b-lune').onclick=()=>etat(true);
 /* La page reste calée : ni défilement, ni rebond. */
