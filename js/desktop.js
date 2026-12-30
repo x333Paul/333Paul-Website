@@ -354,8 +354,7 @@ const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; pfeed.se
 const proj = document.createElement('aside'); proj.className = 'info proj'; proj.id = 'proj'; proj.dataset.open = 'true';
 body.appendChild(proj);
 const pnav = document.createElement('div'); pnav.className = 'pnav';
-pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount" aria-live="polite" aria-atomic="true"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>'
-  + '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
+pnav.innerHTML = '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
 document.getElementById('main').appendChild(pnav);
 const pcount = $('pcount'), pnext = $('pnext'), pclose = $('pclose');
 const peek = document.createElement('div'); peek.className = 'peek'; body.appendChild(peek);
@@ -610,7 +609,7 @@ async function closeProject() {
     pos = posFor(items.indexOf(card)); render();
     card.el.style.visibility = 'hidden';
   }
-  setView('from-project');
+  setView('from-project'); updateHover();   // le titre de l'image du centre revient avec le ©
   panelLines(false, { all: true });
   await animateOpenClose(card, -1, { idx });
   await loaded(card.el.querySelector(':scope > .media > img, :scope > .media > video'), 800);

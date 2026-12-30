@@ -228,7 +228,7 @@ function projectOrder(data) {
 function projectA11y(on) {
   ['info', 'stage', 'trackWrap', 'feed'].forEach(id => { const el = document.getElementById(id); if (el) el.inert = on; });
   if (on) { const t = document.querySelector('.proj .ptitle'); if (t) t.focus({ preventScroll: true }); }
-  else if (document.activeElement && document.activeElement.closest('.proj, .pnav')) document.activeElement.blur();
+  else if (document.activeElement && document.activeElement.closest('.proj, .pnav, .foot')) document.activeElement.blur();
 }
 
 /* Animation pilotée par un ressort : fn(k) avec k de 0 à 1 (dépassement compris) */

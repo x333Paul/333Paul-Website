@@ -228,8 +228,7 @@ const inProject = () => (body.dataset.view || '').endsWith('project');
 const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; pfeed.setAttribute('aria-label', 'Project images'); document.getElementById('main').appendChild(pfeed);
 const proj = document.createElement('aside'); proj.className = 'info proj'; proj.id = 'proj'; proj.dataset.open = 'true'; body.appendChild(proj);
 const pnav = document.createElement('div'); pnav.className = 'pnav';
-pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount" aria-live="polite" aria-atomic="true"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>'
-  + '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
+pnav.innerHTML = '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
 document.getElementById('main').appendChild(pnav);
 const pcount = $('pcount'), pnext = $('pnext'), pclose = $('pclose');
 
@@ -426,7 +425,7 @@ const hd = IS_IOS ? (() => {
 })() : null;
 
 addEventListener('touchstart', e => {
-  if (!inProject() || pvBusy || e.target.closest('.proj, .pnav')) return;
+  if (!inProject() || pvBusy || e.target.closest('.proj, .pnav, .slot')) return;
   cancelAnimationFrame(fs.raf); fs.raf = 0; clearTimeout(endTimer);
   pt.x0 = e.touches[0].clientX; pt.y0 = e.touches[0].clientY; pt.s0 = pv.s; pt.axis = null;
 }, { passive: true });

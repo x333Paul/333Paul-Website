@@ -72,7 +72,7 @@ body[data-desc="closing"] .stage, body[data-desc="closing"] .track-wrap { opacit
 
 /* titre du projet : seulement en vue 02 */
 .pname { visibility: hidden; }
-body[data-view="carousel"] .pname { visibility: visible; }
+body[data-view="carousel"] .pname, body[data-view$="project"] .pname { visibility: visible; }
 
 #email { display: inline-block; transition: opacity var(--ln-dur, 250ms) var(--cubic), color 250ms var(--soft); }
 #email.out { opacity: 0; }
@@ -157,24 +157,17 @@ body[data-view$="project"] .proj, body[data-view$="project"] .pfeed { visibility
 .pfeed .media { z-index: 0; }
 .pfeed .media:first-child { z-index: 1; }
 
-/* haut à droite : « × » ; à sa gauche, le compteur (variante b) puis « Next » à la fin du projet */
+/* haut à droite : « × » seul (la numérotation et « Next » sont en bas, voir Footer) */
 .pnav {
   position: fixed; z-index: 10; top: 33px; right: 28px;
   display: flex; align-items: flex-start; gap: 16px;
   opacity: 0; transition: opacity 250ms var(--cubic);
 }
 body[data-view="project"] .pnav { visibility: visible; opacity: 1; }
-.pnav button { background: none; border: 0; font: inherit; line-height: 1.2; cursor: pointer; padding: 8px; margin: -8px; }
-.pnav p, .pnav button { text-box: trim-both cap alphabetic; }
-.pnav .slot { position: relative; display: grid; justify-items: end; }
-.pnav .slot > * { grid-area: 1 / 1; transition: opacity 250ms var(--cubic), color 250ms var(--soft); white-space: nowrap; }
-.pcount { pointer-events: none; }
-.pnext { opacity: 0; pointer-events: none; color: var(--grey); }
-body.pend .pnext { opacity: 1; pointer-events: auto; }
-body.pend .pcount, body.pswap .pcount { opacity: 0; }
+.pnav button, .slot button { background: none; border: 0; font: inherit; line-height: 1.2; cursor: pointer; padding: 8px; margin: -8px; }
+.pnav p, .pnav button, .slot button { text-box: trim-both cap alphabetic; }
 .pclose { color: var(--anthracite); transition: transform 150ms var(--close); }
-.pclose:active, .pnext:active { transform: scale(0.96); }
-@media (hover: hover) and (pointer: fine) { .pnext:hover { color: var(--anthracite); } }
+.pclose:active { transform: scale(0.96); }
 
 /* aperçu du projet suivant : monte en bas de l'écran, se soulève au survol sans atteindre le © */
 .peek {
@@ -195,6 +188,26 @@ body[data-view="project"] .peek.on { translate: 0 calc(-1 * var(--peek, 16px)); 
   white-space: nowrap; pointer-events: none;
 }
 
+/* dans un projet, « n/n » puis « Next » (à la fin) prennent la place du © */
+.copy { position: relative; }
+.slot {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  display: grid; justify-items: center;
+  visibility: hidden; opacity: 0; transition: opacity 250ms var(--cubic), visibility 0s linear 250ms;
+}
+body[data-view="project"] .slot { visibility: visible; opacity: 1; transition: opacity 250ms var(--cubic); }
+.slot > * { grid-area: 1 / 1; transition: opacity 250ms var(--cubic), color 250ms var(--soft); white-space: nowrap; }
+.pcount { pointer-events: none; }
+.pnext { opacity: 0; pointer-events: none; color: var(--grey); }
+body.pend .pnext { opacity: 1; pointer-events: auto; }
+body.pend .pcount, body.pswap .pcount { opacity: 0; }
+.pnext:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) { .pnext:hover { color: var(--anthracite); } }
+/* le © et le titre de l'image partent et reviennent ensemble ; au retour, une fois la numérotation effacée */
+.pname, .copy .t-light { transition: opacity 250ms var(--cubic) 200ms; }
+body[data-view="to-project"] .pname, body[data-view="project"] .pname,
+body[data-view="to-project"] .copy .t-light, body[data-view="project"] .copy .t-light { opacity: 0; transition-delay: 0s; }
+.instant .pname, .instant .copy .t-light { transition: none; }
 
 /* ---------- Mobile (html.m) — feed vertical ---------- */
 .feed { display: none; }
@@ -243,11 +256,10 @@ html.m .pfeed .media { transition: opacity 250ms var(--cubic); }
 html.m body[data-pdesc="open"] .pfeed .media { opacity: var(--dim, 0.05); }   /* panneau ouvert : images à 5 %, comme la description */
 html.m body[data-view$="project"] .feed { pointer-events: none; }
 html.m .pnav { top: calc(env(safe-area-inset-top, 0px) + 28px); right: 28px; z-index: 21; }
-html.m .pnav button { padding: 16px; margin: -16px; }   /* cibles tactiles ~44 px */
-html.m .pnav .slot { margin-right: 0; }
+html.m .pnav button, html.m .slot button { padding: 16px; margin: -16px; }   /* cibles tactiles ~44 px */
 html.m .pfeed .pback { position: absolute; inset: 0; background: #fff; opacity: 0; }   /* fond blanc : rien du feed derrière le projet */
 html.m .pfeed .ppeek { pointer-events: auto; cursor: pointer; }
-/* iPhone : couche du cran pendant le glissé (invisible), au-dessus des images du projet, sous le panneau et « Next × » */
+/* iPhone : couche du cran pendant le glissé (invisible), au-dessus des images du projet, sous le panneau, le « × » et « Next » */
 html.m .hdrag { position: fixed; inset: 0; z-index: 16; display: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
 html.m body[data-view="project"] .hdrag { display: block; }
-html.m .proj { right: auto; max-width: calc(100% - 120px); }   /* laisse la place à « Next  × » */
+html.m .proj { right: auto; max-width: calc(100% - 120px); }   /* laisse la place au « × » */
