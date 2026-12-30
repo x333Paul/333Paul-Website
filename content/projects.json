@@ -565,23 +565,47 @@
       "title": "Fils Cara",
       "visible": true,
       "project_view": true,
-      "images": [
+      "credits": [
         {
-          "title": "Fils Cara Mayday",
-          "image": "/Assets/046.jpg",
-          "size": "L_P",
-          "sizes": [
-            "S_P",
-            "M_P"
+          "role": "Design Direction",
+          "names": [
+            {
+              "name": "Paul"
+            }
           ]
         },
         {
-          "title": "Fils Cara Mayday",
-          "image": "/Assets/047.jpg",
+          "role": "Management",
+          "names": [
+            {
+              "name": "Alex Desnoe",
+              "url": "https://www.instagram.com/alexdesnoe/"
+            },
+            {
+              "name": "Tom Delolme",
+              "url": "https://grand-musique-mgmt.com/"
+            }
+          ]
+        }
+      ],
+      "images": [
+        {
+          "title": "Fils Cara Porco Dio",
+          "image": "/Assets/01.jpg",
           "size": "L_P",
           "sizes": [
-            "S_P",
-            "M_P"
+            "S_P"
+          ]
+        },
+        {
+          "title": "Fils Cara Porco Dio",
+          "image": "/Assets/02.mp4",
+          "size": "S_P",
+          "sizes": [
+            "L_P",
+            "M_P",
+            "M_L",
+            "L_L"
           ]
         },
         {
@@ -603,8 +627,17 @@
           ]
         },
         {
+          "title": "Fils Cara",
+          "image": "/Assets/05.jpg",
+          "size": "L_P",
+          "sizes": [
+            "S_P",
+            "M_P"
+          ]
+        },
+        {
           "title": "Fils Cara Mayday",
-          "image": "/Assets/07.mp4",
+          "image": "/Assets/046.jpg",
           "size": "L_P",
           "sizes": [
             "S_P",
@@ -621,8 +654,8 @@
           ]
         },
         {
-          "title": "Fils Cara",
-          "image": "/Assets/05.jpg",
+          "title": "Fils Cara Mayday",
+          "image": "/Assets/07.mp4",
           "size": "L_P",
           "sizes": [
             "S_P",
@@ -630,30 +663,12 @@
           ]
         },
         {
-          "title": "Fils Cara Porco Dio",
-          "image": "/Assets/053.mp4",
+          "title": "Fils Cara Mayday",
+          "image": "/Assets/047.jpg",
           "size": "L_P",
           "sizes": [
-            "S_P"
-          ]
-        },
-        {
-          "title": "Fils Cara Porco Dio",
-          "image": "/Assets/02.mp4",
-          "size": "S_P",
-          "sizes": [
-            "L_P",
-            "M_P",
-            "M_L",
-            "L_L"
-          ]
-        },
-        {
-          "title": "Fils Cara Porco Dio",
-          "image": "/Assets/01.jpg",
-          "size": "L_P",
-          "sizes": [
-            "S_P"
+            "S_P",
+            "M_P"
           ]
         },
         {
