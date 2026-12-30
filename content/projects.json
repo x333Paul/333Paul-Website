@@ -656,10 +656,10 @@
         {
           "title": "Fils Cara Mayday",
           "image": "/Assets/07.mp4",
-          "size": "L_P",
+          "size": "M_P",
           "sizes": [
             "S_P",
-            "M_P"
+            "L_P"
           ]
         },
         {
