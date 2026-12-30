@@ -228,10 +228,8 @@ const inProject = () => (body.dataset.view || '').endsWith('project');
 const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; pfeed.setAttribute('aria-label', 'Project images'); document.getElementById('main').appendChild(pfeed);
 const proj = document.createElement('aside'); proj.className = 'info proj'; proj.id = 'proj'; proj.dataset.open = 'true'; body.appendChild(proj);
 const pnav = document.createElement('div'); pnav.className = 'pnav';
-pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount" aria-live="polite" aria-atomic="true"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>'
-  + '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
+pnav.innerHTML = '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
 document.getElementById('main').appendChild(pnav);
-placeCount(pnav);
 const pcount = $('pcount'), pnext = $('pnext'), pclose = $('pclose');
 
 let pv = null, pvBusy = false, pushed = false, pIntro = 0;
@@ -294,7 +292,7 @@ proj.addEventListener('click', e => {
 // ligne haute commune : une image 3:4 (la plus haute) est centrée entre le titre du projet et le © ;
 // les autres formats s'alignent sur ce même haut (maquette). Jamais sous le « + » du panneau.
 function topLineP(W) {
-  const t = proj.querySelector('.ptitle'), tg = proj.querySelector('.toggle'), f = document.querySelector('.num-a .foot .slot') || document.querySelector('.foot');
+  const t = proj.querySelector('.ptitle'), tg = proj.querySelector('.toggle'), f = document.querySelector('.foot');
   const a = t ? t.getBoundingClientRect().bottom : proj.getBoundingClientRect().top + 20;
   const b = f ? f.getBoundingClientRect().top : innerHeight - 24;
   const h = Math.round(W * 4 / 3), min = tg ? tg.getBoundingClientRect().bottom : a + 16;

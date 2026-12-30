@@ -97,7 +97,11 @@
 
   <footer class="foot">
     <p class="t-main pname" id="pname"></p>
-    <p class="t-light">© <span id="year">2026</span>, 333Paul</p>
+    <!-- dans un projet, « n/n » puis « Next » prennent la place du © -->
+    <div class="copy">
+      <p class="t-light">© <span id="year">2026</span>, 333Paul</p>
+      <div class="slot"><p class="t-sub pcount" id="pcount" aria-live="polite" aria-atomic="true"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>
+    </div>
   </footer>
 
 </body>
