@@ -357,6 +357,7 @@ const pnav = document.createElement('div'); pnav.className = 'pnav';
 pnav.innerHTML = '<div class="slot"><p class="t-sub pcount" id="pcount" aria-live="polite" aria-atomic="true"></p><button class="t-sub pnext" id="pnext" tabindex="-1">Next</button></div>'
   + '<button class="t-main pclose" id="pclose" aria-label="Close project">×</button>';
 document.getElementById('main').appendChild(pnav);
+placeCount(pnav);
 const pcount = $('pcount'), pnext = $('pnext'), pclose = $('pclose');
 const peek = document.createElement('div'); peek.className = 'peek'; body.appendChild(peek);
 

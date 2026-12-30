@@ -218,6 +218,16 @@ const mediaReady = n => n.tagName === 'VIDEO' ? n.readyState >= 2 : (n.complete 
 
 
 /* ---------- Vue projet : outils communs desktop + mobile ---------- */
+/* TEST (place de la numérotation) : ?num=a → « n/n » puis « Next » au-dessus du © ;
+   ?num=b → à la place du ©, qui revient en sortant du projet ; sans paramètre : à côté du « × » */
+const NUM = (new URLSearchParams(location.search).get('num') || '').toLowerCase();
+function placeCount(pnav) {
+  if (NUM !== 'a' && NUM !== 'b') return;
+  document.documentElement.classList.add('num-' + NUM);
+  const copy = document.querySelector('.foot > .t-light'), slot = pnav.querySelector('.slot');
+  const wrap = document.createElement('div'); wrap.className = 'copy';
+  copy.replaceWith(wrap); wrap.append(copy, slot);
+}
 function projectOrder(data) {
   const imgs = data.project.images, first = imgs.find(im => im.id === data.id) || imgs[0];
   return [first, ...imgs.filter(im => im !== first)];
@@ -228,7 +238,7 @@ function projectOrder(data) {
 function projectA11y(on) {
   ['info', 'stage', 'trackWrap', 'feed'].forEach(id => { const el = document.getElementById(id); if (el) el.inert = on; });
   if (on) { const t = document.querySelector('.proj .ptitle'); if (t) t.focus({ preventScroll: true }); }
-  else if (document.activeElement && document.activeElement.closest('.proj, .pnav')) document.activeElement.blur();
+  else if (document.activeElement && document.activeElement.closest('.proj, .pnav, .foot')) document.activeElement.blur();
 }
 
 /* Animation pilotée par un ressort : fn(k) avec k de 0 à 1 (dépassement compris) */
