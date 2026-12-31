@@ -223,7 +223,7 @@ if (MOTION.introMs > 0) {
    Même principe que le desktop : tap sur une image d'un projet → elle grandit à pleine largeur,
    ses voisines du feed s'écartent (haut / bas), le projet se lit à l'horizontale image par image
    (un geste = une image, ressort 300/34), « n/n » puis « Next » et l'aperçu du projet suivant à droite. */
-const MPV = { pad: 8, gap: 2, below: 62, peek: 28, endDelay: 2500, swipe: 24 };
+const MPV = { pad: 8, gap: 2, below: 62, peek: 28, endDelay: 2500, swipe: 24, bars: 120 };   // bars : hauteur visible sous les barres de Safari, en plus d'innerHeight
 const inProject = () => (body.dataset.view || '').endsWith('project');
 const pfeed = document.createElement('div'); pfeed.className = 'pfeed'; pfeed.setAttribute('aria-label', 'Project images'); document.getElementById('main').appendChild(pfeed);
 const proj = document.createElement('aside'); proj.className = 'info proj'; proj.id = 'proj'; proj.dataset.open = 'true'; body.appendChild(proj);
@@ -480,7 +480,7 @@ function neighbours(it) {
   for (const dir of [-1, 1]) for (let r = 1; r < 40; r++) {
     const n = items[i + dir * r]; if (!n) break;
     const b = n.el.getBoundingClientRect(); out.push({ it: n, s: dir * r, r: b });
-    if (b.bottom < -200 || b.top > innerHeight + 200) break;
+    if (b.bottom < -200 - MPV.bars || b.top > innerHeight + 200 + MPV.bars) break;
   }
   return out;
 }
@@ -489,7 +489,7 @@ async function animateOpenClose(it, dir, { idx = 0, instant = false } = {}) {
   const from = { x: cr.left + pv.s, y: cr.top, w: cr.width, h: cr.height };
   const to = { x: L.xs[idx], y: L.top, w: L.W, h: L.hs[idx] };
   const nb = neighbours(it);
-  const sUp = Math.max(innerHeight / 2, cr.top + 4), sDn = Math.max(innerHeight / 2, innerHeight - cr.bottom + 4);
+  const sUp = Math.max(innerHeight / 2, cr.top + 4 + MPV.bars), sDn = Math.max(innerHeight / 2, innerHeight - cr.bottom + 4 + MPV.bars);
   const others = [...pv.els, pv.peekEl].filter(d => d && d !== el);
   others.forEach(d => { d.style.transition = 'none'; d.style.opacity = 0; }); el.style.zIndex = 2;
   await springRun(MOTION.sigK, MOTION.sigC, x => {
@@ -537,7 +537,7 @@ async function closeProject() {
     it = best; it.el.style.visibility = 'hidden';
   }
   // les voisines qui vont réapparaître sont chargées avant que le fond blanc ne parte
-  const nb = neighbours(it).filter(n => n.r.bottom > -40 && n.r.top < innerHeight + 40);
+  const nb = neighbours(it).filter(n => n.r.bottom > -40 - MPV.bars && n.r.top < innerHeight + 40 + MPV.bars);
   nb.forEach(n => n.it.el.querySelectorAll('img').forEach(im => { im.loading = 'eager'; }));
   await Promise.all(nb.map(n => loaded(n.it.el.querySelector('img, video'), 900)));
   body.dataset.view = 'from-project'; body.dataset.pdesc = 'closed'; body.classList.remove('pend');
