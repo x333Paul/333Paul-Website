@@ -251,15 +251,19 @@ html.m body.isolated .pname { visibility: visible; }
 html.m:has(body.isolated) { overscroll-behavior: none; }
 
 /* ---------- Mobile : vue projet ---------- */
-html.m .pfeed { z-index: 15; }
+/* Safari iPhone : un calque fixe à la taille exacte de l'écran est pris pour une barre de la page ; Safari peint alors
+   une bande de sa couleur derrière la barre d'adresse (l'image tapée la teintait en gris). Plus haut que l'écran
+   (--bleed), le calque est ignoré et passe sous les barres de Safari, comme le feed. */
+html.m { --bleed: 200px; }
+html.m .pfeed { z-index: 15; bottom: auto; height: calc(100% + var(--bleed)); overflow: visible; overflow: clip visible; }
 html.m .pfeed .media { transition: opacity 250ms var(--cubic); }
 html.m body[data-pdesc="open"] .pfeed .media { opacity: var(--dim, 0.05); }   /* panneau ouvert : images à 5 %, comme la description */
 html.m body[data-view$="project"] .feed { pointer-events: none; }
 html.m .pnav { top: calc(env(safe-area-inset-top, 0px) + 28px); right: 28px; z-index: 21; }
 html.m .pnav button, html.m .slot button { padding: 16px; margin: -16px; }   /* cibles tactiles ~44 px */
-html.m .pfeed .pback { position: absolute; inset: 0; background: #fff; opacity: 0; }   /* fond blanc : rien du feed derrière le projet */
+html.m .pfeed .pback { position: absolute; inset: calc(-1 * var(--bleed)) 0 0; background: #fff; opacity: 0; }   /* fond blanc : rien du feed derrière le projet */
 html.m .pfeed .ppeek { pointer-events: auto; cursor: pointer; }
 /* iPhone : couche du cran pendant le glissé (invisible), au-dessus des images du projet, sous le panneau, le « × » et « Next » */
-html.m .hdrag { position: fixed; inset: 0; z-index: 16; display: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+html.m .hdrag { position: fixed; inset: 0 0 auto; height: calc(100% + var(--bleed)); z-index: 16; display: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
 html.m body[data-view="project"] .hdrag { display: block; }
 html.m .proj { right: auto; max-width: calc(100% - 120px); }   /* laisse la place au « × » */
