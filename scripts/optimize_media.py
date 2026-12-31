@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Crée les versions web des médias de Assets/ dans web/ (lancé par GitHub à chaque ajout d'image).
+"""Crée les versions web des médias de Assets/ dans web/.
+
+Lancé à deux endroits :
+- par Cloudflare à chaque mise en ligne (scripts/build.sh) : le site ne sort jamais avec un média non allégé ;
+- par GitHub à chaque ajout dans Assets/, qui enregistre le résultat dans le dépôt.
 
 - Images (jpg, jpeg, png, webp) -> web/<nom>-800.webp, -1200.webp et -1600.webp
   (le navigateur prend la plus petite qui suffit : 1200 couvre les téléphones et la vue projet desktop)
+- GIF animés                   -> les mêmes tailles en WebP animé
 - Vidéos (mp4, mov, webm)      -> web/<nom>-1080.mp4 (H.264, sans son, lecture immédiate)
                                  + web/<nom>-poster.webp (1re image, affichée si la lecture auto est bloquée)
 Les originaux ne sont jamais modifiés. web/sources.json garde l'empreinte de chaque original :
@@ -10,12 +15,15 @@ un média n'est recréé que s'il est nouveau ou si son original a changé.
 web/placeholders.json : une miniature floutée de chaque média (quelques centaines d'octets), affichée
 à la place du gris pendant le chargement.
 """
-import base64, hashlib, io, json, pathlib, subprocess, sys
-from PIL import Image, ImageFilter, ImageOps
+import base64, hashlib, io, json, pathlib, shutil, subprocess, sys
+try:
+    from PIL import Image, ImageFilter, ImageOps, ImageSequence
+except ImportError:      # inutile pour --check
+    Image = None
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / "Assets", ROOT / "web"
-IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 VIDEO_EXT = {".mp4", ".mov", ".webm"}
 SKIP = {"FAVICON.png", "Preview.jpeg", "WEBSITE-GIF.mp4"}   # fichiers du site, pas des projets
 WIDTHS = (800, 1200, 1600)
@@ -33,9 +41,33 @@ def tiny(im):
 def digest(path):
     return hashlib.sha1(path.read_bytes()).hexdigest()
 
+def ffmpeg():
+    """ffmpeg de la machine, sinon celui du paquet Python (chez Cloudflare, il n'est pas installé)"""
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        import imageio_ffmpeg
+        exe = imageio_ffmpeg.get_ffmpeg_exe()
+    return exe
+
+def do_animation(src, im):
+    frames, times = [], []
+    for f in ImageSequence.Iterator(im):
+        times.append(f.info.get("duration") or 100)
+        frames.append(f.convert("RGBA"))
+    for w in WIDTHS:
+        out, real = frames, min(w, 1200)     # au-delà de 1200, un WebP animé pèse plus que le GIF d'origine
+        if im.width > real:
+            size = (real, round(im.height * real / im.width))
+            out = [f.resize(size, Image.LANCZOS) for f in frames]
+        out[0].save(OUT / f"{src.stem}-{w}.webp", "WEBP", save_all=True, append_images=out[1:],
+                    duration=times, loop=0, quality=60, method=4)
+    return len(WIDTHS)
+
 def do_image(src):
     made = 0
     with Image.open(src) as im:
+        if getattr(im, "is_animated", False):
+            return do_animation(src, im)
         im = ImageOps.exif_transpose(im).convert("RGB")
         for w in WIDTHS:
             dst = OUT / f"{src.stem}-{w}.webp"
@@ -48,11 +80,11 @@ def do_image(src):
 
 def do_video(src):
     dst = OUT / f"{src.stem}-1080.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
+    subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", str(src),
                     "-vf", "scale='min(1080,iw)':-2", "-c:v", "libx264", "-crf", "28",
                     "-preset", "slow", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", str(dst)], check=True)
     poster = OUT / f"{src.stem}-poster.webp"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-frames:v", "1",
+    subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", str(src), "-frames:v", "1",
                     "-vf", "scale='min(800,iw)':-2", "-q:v", "80", str(poster)], check=True)
     return 2
 
@@ -62,7 +94,16 @@ def outputs(src):
         return [OUT / f"{src.stem}-{w}.webp" for w in WIDTHS]
     return [OUT / f"{src.stem}-1080.mp4", OUT / f"{src.stem}-poster.webp"]
 
+def pending():
+    """médias sans version web à jour (--check : code 1 s'il en reste, sans rien installer)"""
+    seen = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
+    return [p for p in sorted(SRC.iterdir())
+            if p.is_file() and p.name not in SKIP and p.suffix.lower() in IMAGE_EXT | VIDEO_EXT
+            and not (seen.get(p.name) == digest(p) and all(o.exists() for o in outputs(p)))]
+
 def main():
+    if Image is None:
+        sys.exit("Pillow manquant : pip install pillow")
     OUT.mkdir(exist_ok=True)
     seen = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
     made = 0
@@ -107,4 +148,8 @@ def main():
     print(f"{made} fichier(s) créé(s) dans web/")
 
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        todo = pending()
+        print("À alléger : " + (", ".join(p.name for p in todo) or "rien"))
+        sys.exit(1 if todo else 0)
     main()

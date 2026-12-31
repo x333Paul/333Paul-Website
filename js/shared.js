@@ -205,7 +205,6 @@ function mediaNode(item, cssW, { lazy = false } = {}) {
   img.alt = item.title; img.draggable = false; img.decoding = 'async';
   if (lazy) img.fetchPriority = 'low';
   withPlaceholder(img, item.src);
-  if (/\.gif$/i.test(item.src)) { img.src = local(item.src); return img; }
   const s = stem(item.src);
   // densité plafonnée à 2× : sur un écran 3× la différence ne se voit pas sur des photos, le poids si (≈ ×2)
   img.sizes = Math.round(cssW * Math.min(1, 2 / (devicePixelRatio || 1))) + 'px';
