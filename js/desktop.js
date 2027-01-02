@@ -343,6 +343,7 @@ async function toFlicker() {
 const PV = {
   baseW: 456, baseGap: 128,     // Figma : largeur commune, écart entre deux images
   peek: 16,                     // aperçu du projet suivant : hauteur visible en bas
+  peekGap: 24,                  // écart minimum entre la dernière image et l'aperçu
   endDelay: 2500,               // à la dernière image : « Next » + aperçu après ce délai sans geste
   pageDim: [0.7, 0.45],         // (CSS) opacité des pages du dépliant
 };
@@ -429,7 +430,7 @@ function buildFeed(project, order) {
     layer.appendChild(d); return d;
   });
   pfeed.appendChild(layer);
-  return { project, order, layer, els, L, s: 0, v: 0, idx: 0, end: false };
+  return { project, order, layer, els, L, s: 0, v: 0, idx: 0, end: false, drawn: 0, push: -1 };
 }
 function relayout() {
   if (!pv) return;
@@ -441,7 +442,11 @@ function renderFeed() {
   pv.layer.style.transform = `translate3d(0, ${-pv.s}px, 0)`;
   const ts = pv.L.ts; let best = 0;
   ts.forEach((t, i) => { if (Math.abs(t - pv.s) < Math.abs(ts[best] - pv.s)) best = i; });
-  if (best !== pv.idx) { pv.idx = best; if (best !== ts.length - 1) hideEnd(); }
+  pv.idx = best;
+  // dès qu'on remonte depuis la dernière image : « Next » et l'aperçu s'effacent, retour à « n/n »
+  if (pv.end && pv.s < pv.drawn && pv.s < ts[ts.length - 1] - 2) hideEnd();
+  pv.drawn = pv.s;
+  pushPeek();
   const txt = `${pv.idx + 1}/${ts.length}`;
   pcount.textContent = txt;
 }
@@ -493,6 +498,12 @@ function setPeek(on) {
   }
   Object.assign(peek.style, { width: W + 'px', height: h + 'px', left: Math.round((innerWidth - W) / 2) + 'px' });
   peek.classList.toggle('on', on);
+}
+// l'aperçu ne touche jamais la dernière image : si elle descend vers lui, elle le repousse sous l'écran
+function pushPeek() {
+  const last = pv.L.ts.length - 1, bottom = pv.L.ys[last] + pv.L.hs[last] - pv.s;
+  const push = Math.round(Math.max(0, Math.min(PV.peek + PV.peekGap, bottom + PV.peekGap - (innerHeight - PV.peek))));
+  if (push !== pv.push) { pv.push = push; peek.style.marginTop = push + 'px'; }
 }
 function showEnd() {
   if (!pv || pv.end || !nextProject()) return;
@@ -633,7 +644,7 @@ async function goNext() {
   if (!np || pvBusy || !pv) return;
   pvBusy = true; feedStop();
   const old = pv, H = innerHeight;
-  const peekTop = H - PV.peek;
+  const peekTop = H - PV.peek + old.push;
   const nv = buildFeed(np, np.images.slice()); nv.from = null; nv.origin = old.origin;
   seedFrom(nv.els[0], peek.querySelector('.media'));
   const dy = peekTop - nv.L.ys[0];
